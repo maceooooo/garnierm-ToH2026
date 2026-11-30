@@ -30,6 +30,12 @@ body {
   box-shadow: 0 2px 5px #2432470a;
 }
 
+.entity-list.heroes li {
+  column-gap: 16px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
 .entity-list li:hover {
   border-color: #9cb8e2;
   background: #f7faff;
@@ -44,6 +50,45 @@ body {
   min-height: 56px;
   color: #243247;
   text-decoration: none;
+}
+
+.entity-list a.hero-view-link {
+  align-items: center;
+  gap: 24px;
+}
+
+.hero-list-info {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 24px;
+}
+
+.hero-list-heading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-list-heading .hero-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-stats-summary app-stat-icon {
+  width: 20px;
+  height: 20px;
+  flex-basis: 20px;
+}
+
+.hero-stats-load-error {
+  color: #8d2929;
+  font-size: 0.875rem;
 }
 
 .entity-list .entity-edit-link {

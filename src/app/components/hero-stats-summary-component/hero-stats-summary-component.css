@@ -1,0 +1,21 @@
+:host {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.hero-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 10px 12px;
+  justify-content: end;
+}
+
+.hero-list-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #243247;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}

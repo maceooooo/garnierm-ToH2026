@@ -6,15 +6,27 @@
   @if (heroesModel().length === 0) {
     <p class="empty-list-message" role="status">Aucun héros pour le moment.</p>
   } @else {
+    @if (weaponLoadError()) {
+      <p class="hero-stats-load-error" role="alert">
+        Statistiques totales indisponibles : impossible de charger les bonus des armes.
+      </p>
+    }
     <!-- L'ID reste dans le lien pour retrouver le document; le nom est l'information lisible pour la personne. -->
     <ul class="entity-list heroes">
       @for (hero of heroesModel(); track hero.id) {
         <li>
           <a class="entity-view-link hero-view-link" [routerLink]="['/detail', hero.id]">
-            <span class="hero-name">{{ hero.name }}</span>
-            @if (hero.favori) {
-              <span class="hero-favorite" aria-label="Favori" title="Favori">★</span>
-            }
+            <span class="hero-list-info">
+              <span class="hero-list-heading">
+                <span class="hero-name">{{ hero.name }}</span>
+              </span>
+              @if (hasWeaponsLoaded()) {
+                <app-hero-stats-summary [hero]="hero" [weapons]="weapons()" />
+              }
+              @if (hero.favori) {
+                <span class="hero-favorite" aria-label="Favori" title="Favori">★</span>
+              }
+            </span>
           </a>
           <a
             class="entity-edit-link hero-edit-link"

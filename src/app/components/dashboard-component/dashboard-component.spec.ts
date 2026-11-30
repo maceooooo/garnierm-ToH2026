@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { HeroInterface } from '../../data/heroInterface';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
+import { WeaponService } from '../../services/weapon-service';
 import { DashboardComponent } from './dashboard-component';
 
 // Le test vérifie que le tableau de bord peut être créé avec son fournisseur de navigation.
@@ -21,16 +22,19 @@ describe('DashboardComponent', () => {
     esquive: 10,
   };
   const getHeroes = vi.fn(() => of([hero]));
+  const getWeapons = vi.fn(() => of([]));
   const addMessage = vi.fn();
 
   beforeEach(async () => {
     getHeroes.mockClear();
+    getWeapons.mockClear();
     addMessage.mockClear();
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [
         provideRouter([]),
         { provide: HeroService, useValue: { getHeroes } },
+        { provide: WeaponService, useValue: { getWeapons } },
         { provide: MessageService, useValue: { add: addMessage } },
       ],
     }).compileComponents();
@@ -57,10 +61,30 @@ describe('DashboardComponent', () => {
     expect(heroLink.getAttribute('href')).toBe('/detail/hero-b2');
     expect(heroLink.querySelector('.hero-favorite')?.textContent).toContain('★');
     expect(editLink.getAttribute('href')).toBe('/heroes/hero-b2/edit?returnTo=dashboard');
+    expect(fixture.nativeElement.querySelectorAll('.hero-list-stat')).toHaveLength(4);
+    expect(fixture.nativeElement.querySelector('.hero-stats-summary')?.textContent).toContain('10');
+    const heroInfo = fixture.nativeElement.querySelector('.hero-list-info') as HTMLElement;
+    expect(heroInfo.children[0].classList.contains('hero-list-heading')).toBe(true);
+    expect(heroInfo.children[1].tagName.toLowerCase()).toBe('app-hero-stats-summary');
+    expect(heroInfo.children[2].classList.contains('hero-favorite')).toBe(true);
   });
 
   it('should request only favorites for the dashboard', () => {
-    expect(getHeroes).toHaveBeenLastCalledWith(4, true);
+    expect(getHeroes).toHaveBeenLastCalledWith(-1, true);
+    expect(getWeapons).toHaveBeenCalledWith(false);
+  });
+
+  it('should display every favorite returned by the service', () => {
+    const additionalHeroes = Array.from({ length: 5 }, (_, index) => ({
+      ...hero,
+      id: `hero-${index}`,
+      name: `Hero ${index}`,
+    }));
+    getHeroes.mockReturnValueOnce(of(additionalHeroes));
+    const allFavoritesFixture = TestBed.createComponent(DashboardComponent);
+    allFavoritesFixture.detectChanges();
+
+    expect(allFavoritesFixture.nativeElement.querySelectorAll('.hero-view-link')).toHaveLength(5);
   });
 
   it('should replace the list with an empty state when there are no favorites', () => {

@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { HeroInterface } from '../../data/heroInterface';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
+import { WeaponService } from '../../services/weapon-service';
 import { HeroesComponent } from './heroes-component';
 
 // Vérifie que la page de liste peut être instanciée avec ses dépendances de routage.
@@ -12,6 +13,7 @@ describe('HeroesComponent', () => {
   let component: HeroesComponent;
   let fixture: ComponentFixture<HeroesComponent>;
   let getHeroes: ReturnType<typeof vi.fn>;
+  let getWeapons: ReturnType<typeof vi.fn>;
   let addMessage: ReturnType<typeof vi.fn>;
   const hero: HeroInterface = {
     id: 'hero-a1',
@@ -25,12 +27,14 @@ describe('HeroesComponent', () => {
 
   beforeEach(async () => {
     getHeroes = vi.fn(() => of([hero]));
+    getWeapons = vi.fn(() => of([]));
     addMessage = vi.fn();
     await TestBed.configureTestingModule({
       imports: [HeroesComponent],
       providers: [
         provideRouter([]),
         { provide: HeroService, useValue: { getHeroes } },
+        { provide: WeaponService, useValue: { getWeapons } },
         { provide: MessageService, useValue: { add: addMessage } },
       ],
     }).compileComponents();
@@ -59,6 +63,13 @@ describe('HeroesComponent', () => {
     expect(heroLink.getAttribute('href')).toBe('/detail/hero-a1');
     expect(favorite.textContent).toContain('★');
     expect(editLink.getAttribute('href')).toBe('/heroes/hero-a1/edit');
+    expect(fixture.nativeElement.querySelectorAll('.hero-list-stat')).toHaveLength(4);
+    expect(fixture.nativeElement.querySelector('.hero-stats-summary')?.textContent).toContain('10');
+    const heroInfo = fixture.nativeElement.querySelector('.hero-list-info') as HTMLElement;
+    expect(heroInfo.children[0].classList.contains('hero-list-heading')).toBe(true);
+    expect(heroInfo.children[1].tagName.toLowerCase()).toBe('app-hero-stats-summary');
+    expect(heroInfo.children[2].classList.contains('hero-favorite')).toBe(true);
+    expect(getWeapons).toHaveBeenCalledWith(false);
   });
 
   it('should replace the list with an empty state after a successful empty response', () => {

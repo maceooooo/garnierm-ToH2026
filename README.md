@@ -1,59 +1,56 @@
-# GarniermToH2026
+# Duel de héros
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
+Application web Angular permettant de créer et gérer des héros et des armes pour un jeu de duel. Les données sont stockées dans Firebase Firestore et les changements reçus de la base sont affichés en temps réel.
 
-## Development server
+## Fonctionnalités
 
-To start a local development server, run:
+- Tableau de bord affichant tous les héros favoris, triés par nom.
+- Liste des héros et liste des armes, avec accès à leur fiche et à leur formulaire de création ou de modification.
+- Fiches détaillées des héros et des armes.
+- Création, modification et suppression des héros et des armes, avec confirmation avant suppression.
+- Répartition des caractéristiques d’un héros : attaque, esquive, dégâts et points de vie. Chaque caractéristique vaut au moins 1 point, la somme ne dépasse pas 40 points et le formulaire indique les points répartis.
+- Répartition des bonus d’une arme sur les mêmes caractéristiques : chaque bonus est compris entre -5 et 5 et la somme doit être égale à 0. Le formulaire indique le solde restant pour équilibrer les bonus.
+- Association et dissociation des armes aux héros. Une opération est refusée si elle ferait passer une caractéristique effective du héros sous 1.
+- Affichage des statistiques du héros avec le détail des bonus ou malus apportés par les armes équipées.
+- Recherche d’un héros disponible lors de l’association d’une arme.
+- Mise à jour des listes et des fiches à la réception des changements Firestore.
 
-```bash
-ng serve
-```
+## Prérequis
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- Node.js compatible avec Angular 22 (Node.js 22.12 ou ultérieur est recommandé).
+- npm 11.
+- Un projet Firebase avec Firestore configuré et des règles permettant les opérations nécessaires à l’application.
 
-## Code scaffolding
+La configuration cliente Firebase se trouve dans `src/environments/environment.ts`. Pour utiliser votre propre projet Firebase, renseignez-y les paramètres de l’application Web Firebase et vérifiez que les règles Firestore protègent les données selon votre contexte. La configuration cliente ne remplace pas les règles d’accès Firestore.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Installation et lancement en local
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
+À la racine du dépôt, installez les dépendances :
 
 ```bash
-ng build
+npm ci
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+Lancez le serveur de développement :
 
 ```bash
-ng test
+npm start
 ```
 
-## Running end-to-end tests
+Ouvrez ensuite [http://localhost:4200/](http://localhost:4200/). Le serveur recharge l’application après les changements de fichiers.
 
-For end-to-end (e2e) testing, run:
+## Vérifications
+
+Exécuter les tests unitaires :
 
 ```bash
-ng e2e
+npm test -- --watch=false
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Construire l’application :
 
-## Additional Resources
+```bash
+npm run build
+```
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Les fichiers de build sont générés dans `dist/`.

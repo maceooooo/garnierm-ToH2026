@@ -1,31 +1,60 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { HeroService } from '../../services/hero-service';
 import { HeroInterface } from '../../data/heroInterface';
 import { MessageService } from '../../services/message-service';
+import { WeaponInterface } from '../../data/weapon-interface';
+import { WeaponService } from '../../services/weapon-service';
+import { HeroStatsSummaryComponent } from '../hero-stats-summary-component/hero-stats-summary-component';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, HeroStatsSummaryComponent],
   selector: 'app-dashboard-component',
   styleUrl: './dashboard-component.css',
   templateUrl: './dashboard-component.html',
 })
 export class DashboardComponent {
-  // Le tableau de bord limite sa requête aux quatre premiers héros triés par le service.
+  private destroyRef = inject(DestroyRef);
+  // Le service filtre les favoris et les trie par nom; le tableau de bord les affiche tous.
   private heroService = inject(HeroService);
+  private weaponService = inject(WeaponService);
   private messageService = inject(MessageService);
 
   heroesModel = signal<HeroInterface[]>([]);
+  weapons = signal<WeaponInterface[]>([]);
   hasLoaded = signal(false);
+  hasWeaponsLoaded = signal(false);
+  weaponLoadError = signal(false);
 
   ngOnInit() {
-    // Firestore filtre les favoris; le plafond limite le nombre de cartes sur le tableau de bord.
-    this.heroService.getHeroes(4, true).subscribe({
-      next: (heroes) => {
-        this.heroesModel.set(heroes);
-        this.hasLoaded.set(true);
-      },
-      error: () => this.messageService.add('Impossible de charger les héros du tableau de bord.'),
-    });
+    this.heroService
+      .getHeroes(-1, true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (heroes) => {
+          this.heroesModel.set(heroes);
+          this.hasLoaded.set(true);
+        },
+        error: () => this.messageService.add('Impossible de charger les héros du tableau de bord.'),
+      });
+
+    this.weaponService
+      .getWeapons(false)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (weapons) => {
+          this.weapons.set(weapons);
+          this.hasWeaponsLoaded.set(true);
+          this.weaponLoadError.set(false);
+        },
+        error: () => {
+          this.hasWeaponsLoaded.set(false);
+          this.weaponLoadError.set(true);
+          this.messageService.add(
+            'Impossible de charger les bonus des armes ; les statistiques totales des héros sont indisponibles.',
+          );
+        },
+      });
   }
 }

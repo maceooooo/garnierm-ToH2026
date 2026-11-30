@@ -27,6 +27,32 @@ const heroStatLabels: Record<HeroStatKey, string> = {
   esquive: 'esquive',
 };
 
+/**
+ * Calcule les totaux d'un héros à partir des armes qui lui sont équipées.
+ * @param hero Héros dont les caractéristiques de base servent de référence.
+ * @param equippedWeapons Armes déjà filtrées pour ce héros.
+ * @returns Les quatre caractéristiques effectives, bonus et malus inclus.
+ */
+export function getEffectiveHeroStats(
+  hero: HeroInterface,
+  equippedWeapons: WeaponInterface[],
+): Record<HeroStatKey, number> {
+  return equippedWeapons.reduce(
+    (totals, weapon) => ({
+      pv: totals.pv + weapon.bonusPv,
+      degats: totals.degats + weapon.bonusDegats,
+      attaque: totals.attaque + weapon.bonusAttaque,
+      esquive: totals.esquive + weapon.bonusEsquive,
+    }),
+    {
+      pv: hero.pv,
+      degats: hero.degats,
+      attaque: hero.attaque,
+      esquive: hero.esquive,
+    },
+  );
+}
+
 export function getStatsBelowOneAfterWeaponChange(
   hero: HeroInterface,
   weapons: WeaponInterface[],
@@ -37,20 +63,7 @@ export function getStatsBelowOneAfterWeaponChange(
     const isEquipped = weapon.equippedHeroIds.includes(hero.id);
     return weapon.id === changedWeaponId ? shouldEquip : isEquipped;
   });
-  const totals: Record<HeroStatKey, number> = {
-    pv: hero.pv,
-    degats: hero.degats,
-    attaque: hero.attaque,
-    esquive: hero.esquive,
-  };
-
-  for (const weapon of equippedWeapons) {
-    totals.pv += weapon.bonusPv;
-    totals.degats += weapon.bonusDegats;
-    totals.attaque += weapon.bonusAttaque;
-    totals.esquive += weapon.bonusEsquive;
-  }
-
+  const totals = getEffectiveHeroStats(hero, equippedWeapons);
   return (Object.keys(totals) as HeroStatKey[]).filter((stat) => totals[stat] < 1);
 }
 
