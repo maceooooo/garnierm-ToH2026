@@ -19,6 +19,7 @@ const {
   orderByMock,
   queryMock,
   runTransactionMock,
+  transactionDeleteMock,
   transactionGetMock,
   transactionUpdateMock,
   whereMock,
@@ -35,6 +36,7 @@ const {
   orderByMock: vi.fn(() => ({})),
   queryMock: vi.fn(),
   runTransactionMock: vi.fn(),
+  transactionDeleteMock: vi.fn(),
   transactionGetMock: vi.fn(),
   transactionUpdateMock: vi.fn(),
   whereMock: vi.fn(),
@@ -142,6 +144,7 @@ describe('WeaponService', () => {
     runTransactionMock.mockImplementation(
       async (_firestore: unknown, callback: (transaction: unknown) => Promise<void>) =>
         callback({
+          delete: transactionDeleteMock,
           get: transactionGetMock,
           update: transactionUpdateMock,
         }),
@@ -361,7 +364,34 @@ describe('WeaponService', () => {
     await service.deleteWeapon(weapon.id);
 
     expect(docMock).toHaveBeenCalledWith(expect.anything(), 'armes', weapon.id);
-    expect(deleteDocMock).toHaveBeenCalledWith(expect.anything());
+    expect(transactionDeleteMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: `armes/${weapon.id}` }),
+    );
+  });
+
+  it('should refuse to delete a weapon while it is equipped', async () => {
+    transactionWeapons = [{ ...weapon, equippedHeroIds: ['hero-a1'] }];
+
+    await expect(service.deleteWeapon(weapon.id)).rejects.toThrow(
+      'Détachez cette arme de tous les héros avant de la supprimer.',
+    );
+    expect(transactionDeleteMock).not.toHaveBeenCalled();
+  });
+
+  it('should enforce the atomic transaction limit when associating another weapon', async () => {
+    transactionWeapons = [
+      ...Array.from({ length: 499 }, (_, index) => ({
+        ...weapon,
+        id: `equipped-${index}`,
+        equippedHeroIds: ['hero-a1'],
+      })),
+      { ...weapon, id: 'weapon-target' },
+    ];
+
+    await expect(service.associateHero('weapon-target', 'hero-a1')).rejects.toThrow(
+      'Un héros ne peut pas être associé à plus de 499 armes',
+    );
+    expect(transactionUpdateMock).not.toHaveBeenCalled();
   });
 
   it('should associate a hero id with a weapon using an idempotent array update', async () => {
@@ -372,6 +402,10 @@ describe('WeaponService', () => {
     expect(transactionUpdateMock).toHaveBeenCalledWith(expect.anything(), {
       equippedHeroIds: { arrayUnion: 'hero-a1' },
     });
+    expect(transactionUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'heroes/hero-a1' }),
+      { equipmentRevision: 1 },
+    );
   });
 
   it('should remove only the requested hero id from a weapon association list', async () => {
@@ -383,6 +417,10 @@ describe('WeaponService', () => {
     expect(transactionUpdateMock).toHaveBeenCalledWith(expect.anything(), {
       equippedHeroIds: { arrayRemove: 'hero-a1' },
     });
+    expect(transactionUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'heroes/hero-a1' }),
+      { equipmentRevision: 1 },
+    );
   });
 
   it('should reject associating an item that would reduce an effective stat below one', async () => {

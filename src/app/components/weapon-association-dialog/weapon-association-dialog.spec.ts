@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { HeroInterface } from '../../data/heroInterface';
+import { WeaponAssociationLimitError } from '../../data/hero-weapon-validation';
 import { WeaponInterface } from '../../data/weapon-interface';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
@@ -162,5 +163,16 @@ describe('WeaponAssociationDialogComponent', () => {
       'Impossible d’associer l’arme à ce héros. Vérifiez la connexion.',
     );
     expect(addMessage).toHaveBeenCalledWith('Impossible d’associer l’arme à ce héros.');
+  });
+
+  it('should explain the Firestore association limit', async () => {
+    const error = new WeaponAssociationLimitError();
+    associateHero.mockRejectedValueOnce(error);
+    fixture.componentInstance.selectHero('hero-b2');
+    await fixture.componentInstance.confirmAssociation();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(error.message);
+    expect(addMessage).toHaveBeenCalledWith(error.message);
   });
 });

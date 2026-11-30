@@ -13,6 +13,8 @@ import { vi } from 'vitest';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
 import { InvalidHeroWeaponChangeError } from '../../data/hero-weapon-validation';
+import { WeaponService } from '../../services/weapon-service';
+import { WeaponInterface } from '../../data/weapon-interface';
 import { HeroFormComponent } from './hero-form-component';
 
 describe('HeroFormComponent', () => {
@@ -21,6 +23,7 @@ describe('HeroFormComponent', () => {
   let createHero: ReturnType<typeof vi.fn>;
   let updateHero: ReturnType<typeof vi.fn>;
   let getHero: ReturnType<typeof vi.fn>;
+  let getWeapons: ReturnType<typeof vi.fn>;
   let addMessage: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.spyOn>;
   let routeParams: BehaviorSubject<ParamMap>;
@@ -40,6 +43,7 @@ describe('HeroFormComponent', () => {
         esquive: 10,
       }),
     );
+    getWeapons = vi.fn(() => of([] as WeaponInterface[]));
     addMessage = vi.fn();
     routeParams = new BehaviorSubject(convertToParamMap({}));
     routeQueryParams = new BehaviorSubject(convertToParamMap({}));
@@ -56,6 +60,7 @@ describe('HeroFormComponent', () => {
           },
         },
         { provide: HeroService, useValue: { createHero, updateHero, getHero } },
+        { provide: WeaponService, useValue: { getWeapons } },
         { provide: MessageService, useValue: { add: addMessage } },
       ],
     }).compileComponents();
@@ -91,14 +96,17 @@ describe('HeroFormComponent', () => {
 
     await component.saveHero();
 
-    expect(createHero).toHaveBeenCalledWith({
-      name: 'Nouveau héros',
-      favori: true,
-      pv: 16,
-      degats: 10,
-      attaque: 8,
-      esquive: 6,
-    });
+    expect(createHero).toHaveBeenCalledWith(
+      {
+        name: 'Nouveau héros',
+        favori: true,
+        pv: 16,
+        degats: 10,
+        attaque: 8,
+        esquive: 6,
+      },
+      [],
+    );
     expect(addMessage).toHaveBeenCalledWith('Le héros a été créé avec succès.');
     expect(navigate).toHaveBeenCalledWith(['/heroes']);
   });
@@ -206,15 +214,18 @@ describe('HeroFormComponent', () => {
     await component.saveHero();
 
     expect(getHero).toHaveBeenCalledWith('hero-a1');
-    expect(updateHero).toHaveBeenCalledWith({
-      id: 'hero-a1',
-      name: 'Hero A modifié',
-      favori: false,
-      pv: 15,
-      degats: 10,
-      attaque: 8,
-      esquive: 7,
-    });
+    expect(updateHero).toHaveBeenCalledWith(
+      {
+        id: 'hero-a1',
+        name: 'Hero A modifié',
+        favori: false,
+        pv: 15,
+        degats: 10,
+        attaque: 8,
+        esquive: 7,
+      },
+      [],
+    );
     expect(createHero).not.toHaveBeenCalled();
     expect(addMessage).toHaveBeenCalledWith('Le héros a été modifié avec succès.');
   });
@@ -280,5 +291,95 @@ describe('HeroFormComponent', () => {
     expect(addMessage).toHaveBeenCalledWith(
       'Les caractéristiques doivent être au moins à 1 et leur somme ne peut pas dépasser 40.',
     );
+  });
+
+  it('should stage chosen weapons and persist them only when the hero is saved', async () => {
+    const weapon: WeaponInterface = {
+      id: 'weapon-a1',
+      name: 'Épée',
+      bonusPv: 1,
+      bonusDegats: -1,
+      bonusAttaque: 0,
+      bonusEsquive: 0,
+      equippedHeroIds: [],
+    };
+    const otherWeapon: WeaponInterface = { ...weapon, id: 'weapon-b2', name: 'Hache' };
+    getWeapons.mockReturnValue(of([weapon, otherWeapon]));
+    fixture = TestBed.createComponent(HeroFormComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.heroModel.set({
+      name: 'Nouveau héros',
+      favori: false,
+      pv: 10,
+      degats: 10,
+      attaque: 10,
+      esquive: 10,
+    });
+    component.isWeaponPickerOpen.set(true);
+    fixture.detectChanges();
+    const searchInput = fixture.nativeElement.querySelector('#weapon-search') as HTMLInputElement;
+    searchInput.value = 'épée';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const filteredWeapons = fixture.nativeElement.querySelectorAll('.picker-weapon');
+    expect(filteredWeapons).toHaveLength(1);
+    (filteredWeapons[0] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.picker-confirm') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(component.pendingWeaponIds()).toEqual([weapon.id]);
+    expect(createHero).not.toHaveBeenCalled();
+    expect(component.previewStats().pv.total).toBe(11);
+    expect(component.previewStats().degats.total).toBe(9);
+
+    await component.saveHero();
+
+    expect(createHero).toHaveBeenCalledWith(expect.objectContaining({ name: 'Nouveau héros' }), [
+      weapon.id,
+    ]);
+  });
+
+  it('should block saving a selected weapon while its effective stats are below one', async () => {
+    const weapon: WeaponInterface = {
+      id: 'weapon-heavy1',
+      name: 'Arme lourde',
+      bonusPv: -5,
+      bonusDegats: 5,
+      bonusAttaque: 0,
+      bonusEsquive: 0,
+      equippedHeroIds: [],
+    };
+    getWeapons.mockReturnValue(of([weapon]));
+    fixture = TestBed.createComponent(HeroFormComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    component.heroModel.set({
+      name: 'Héros fragile',
+      favori: false,
+      pv: 1,
+      degats: 10,
+      attaque: 10,
+      esquive: 10,
+    });
+    component.setPendingWeaponIds([weapon.id]);
+
+    await component.saveHero();
+    fixture.detectChanges();
+
+    expect(createHero).not.toHaveBeenCalled();
+    expect(component.updateError()).toBe('Cette opération ferait passer PV sous 1 pour ce héros.');
+    const formError = fixture.nativeElement.querySelector('.entity-form-error') as HTMLElement;
+    const formActions = fixture.nativeElement.querySelector('.entity-form-actions') as HTMLElement;
+    expect(formError.textContent).toContain(
+      'Cette opération ferait passer PV sous 1 pour ce héros.',
+    );
+    expect(
+      Boolean(formError.compareDocumentPosition(formActions) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

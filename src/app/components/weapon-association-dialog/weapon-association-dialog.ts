@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { combineLatest } from 'rxjs';
 import {
   InvalidHeroWeaponChangeError,
+  WeaponAssociationLimitError,
   getStatsBelowOneAfterWeaponChange,
   getWeaponChangeErrorMessage,
 } from '../../data/hero-weapon-validation';
@@ -101,9 +102,15 @@ export class WeaponAssociationDialogComponent {
       this.errorMessage.set(
         error instanceof InvalidHeroWeaponChangeError
           ? error.message
-          : 'Impossible d’associer l’arme à ce héros. Vérifiez la connexion.',
+          : error instanceof WeaponAssociationLimitError
+            ? error.message
+            : 'Impossible d’associer l’arme à ce héros. Vérifiez la connexion.',
       );
-      this.messageService.add('Impossible d’associer l’arme à ce héros.');
+      this.messageService.add(
+        error instanceof WeaponAssociationLimitError
+          ? error.message
+          : 'Impossible d’associer l’arme à ce héros.',
+      );
       return;
     }
 

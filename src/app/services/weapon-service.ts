@@ -7,7 +7,6 @@ import {
   arrayUnion,
   collection,
   collectionSnapshots,
-  deleteDoc,
   doc,
   docSnapshots,
   getDocs,
@@ -20,6 +19,8 @@ import { Observable, map } from 'rxjs';
 import {
   EquippedWeaponBonusChangeError,
   InvalidHeroWeaponChangeError,
+  MAX_EQUIPPED_WEAPONS,
+  WeaponAssociationLimitError,
   getStatsBelowOneAfterWeaponChange,
 } from '../data/hero-weapon-validation';
 import { HeroInterface } from '../data/heroInterface';
@@ -45,6 +46,13 @@ export class InvalidWeaponDocumentError extends Error {
   constructor(documentId: string) {
     super(`Le document arme "${documentId}" ne respecte pas le format attendu.`);
     this.name = 'InvalidWeaponDocumentError';
+  }
+}
+
+export class EquippedWeaponDeletionError extends Error {
+  constructor() {
+    super('Détachez cette arme de tous les héros avant de la supprimer.');
+    this.name = 'EquippedWeaponDeletionError';
   }
 }
 
@@ -215,13 +223,25 @@ export class WeaponService {
   }
 
   /**
-   * Supprime une arme de la collection Firestore.
+   * Supprime une arme si elle n'est équipée d'aucun héros.
    *
    * @param id Identifiant Firestore du document à supprimer.
-   * @returns Une promesse rejetée si Firestore refuse la suppression.
+   * @returns Une promesse rejetée si l'arme est équipée, introuvable ou si Firestore refuse la suppression.
    */
   deleteWeapon(id: string): Promise<void> {
-    return deleteDoc(doc(this.firestore, 'armes', id));
+    const weaponDocument = doc(this.firestore, 'armes', id);
+    return runTransaction(this.firestore, async (transaction) => {
+      const weaponSnapshot = await transaction.get(weaponDocument);
+      if (!weaponSnapshot.exists()) {
+        throw new Error('L’arme à supprimer est introuvable.');
+      }
+
+      const weapon = mapWeaponDocument(weaponSnapshot);
+      if (weapon.equippedHeroIds.length > 0) {
+        throw new EquippedWeaponDeletionError();
+      }
+      transaction.delete(weaponDocument);
+    });
   }
 
   private hasValidBonuses(
@@ -275,12 +295,32 @@ export class WeaponService {
       if (isCurrentlyEquipped === shouldEquip) {
         return;
       }
+      if (
+        shouldEquip &&
+        weapons.filter((weapon) => weapon.equippedHeroIds.includes(heroId)).length >=
+          MAX_EQUIPPED_WEAPONS
+      ) {
+        throw new WeaponAssociationLimitError();
+      }
 
       const invalidStats = getStatsBelowOneAfterWeaponChange(hero, weapons, weaponId, shouldEquip);
       if (invalidStats.length > 0) {
         throw new InvalidHeroWeaponChangeError(invalidStats);
       }
 
+      const equipmentRevision = heroSnapshot.data()?.['equipmentRevision'];
+      if (
+        equipmentRevision !== undefined &&
+        (typeof equipmentRevision !== 'number' ||
+          !Number.isInteger(equipmentRevision) ||
+          equipmentRevision < 0)
+      ) {
+        throw new Error('La révision des associations du héros est invalide.');
+      }
+      // Ce champ interne sérialise les requêtes d'équipement avec les sauvegardes de statistiques du héros.
+      transaction.update(heroDocument, {
+        equipmentRevision: (equipmentRevision ?? 0) + 1,
+      });
       transaction.update(targetWeaponDocument, {
         equippedHeroIds: shouldEquip ? arrayUnion(heroId) : arrayRemove(heroId),
       });

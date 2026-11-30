@@ -8,6 +8,8 @@ import { MessageService } from './message-service';
 
 const {
   addDocMock,
+  arrayRemoveMock,
+  arrayUnionMock,
   collectionSnapshotsMock,
   deleteDocMock,
   docMock,
@@ -15,9 +17,13 @@ const {
   getDocsMock,
   runTransactionMock,
   transactionGetMock,
+  transactionDeleteMock,
+  transactionSetMock,
   transactionUpdateMock,
 } = vi.hoisted(() => ({
   addDocMock: vi.fn(),
+  arrayRemoveMock: vi.fn((value: string) => ({ arrayRemove: value })),
+  arrayUnionMock: vi.fn((value: string) => ({ arrayUnion: value })),
   collectionSnapshotsMock: vi.fn(),
   deleteDocMock: vi.fn(),
   docMock: vi.fn(),
@@ -25,12 +31,16 @@ const {
   getDocsMock: vi.fn(),
   runTransactionMock: vi.fn(),
   transactionGetMock: vi.fn(),
+  transactionDeleteMock: vi.fn(),
+  transactionSetMock: vi.fn(),
   transactionUpdateMock: vi.fn(),
 }));
 
 vi.mock('@angular/fire/firestore', () => ({
   Firestore: class Firestore {},
   addDoc: addDocMock,
+  arrayRemove: arrayRemoveMock,
+  arrayUnion: arrayUnionMock,
   collection: vi.fn(() => ({})),
   collectionSnapshots: collectionSnapshotsMock,
   deleteDoc: deleteDocMock,
@@ -63,8 +73,8 @@ describe('HeroService', () => {
   beforeEach(() => {
     equippedWeaponDocuments = [];
     docMock.mockImplementation((...args: unknown[]) => ({
-      id: String(args[2]),
-      path: `${String(args[1])}/${String(args[2])}`,
+      id: args.length === 1 ? 'hero-new1' : String(args[2]),
+      path: args.length === 1 ? 'heroes/hero-new1' : `${String(args[1])}/${String(args[2])}`,
     }));
     getDocsMock.mockImplementation(async () => ({ docs: equippedWeaponDocuments }));
     transactionGetMock.mockImplementation(async (reference: { id?: string; path?: string }) => {
@@ -89,7 +99,9 @@ describe('HeroService', () => {
     runTransactionMock.mockImplementation(
       async (_firestore: unknown, callback: (transaction: unknown) => Promise<void>) =>
         callback({
+          delete: transactionDeleteMock,
           get: transactionGetMock,
+          set: transactionSetMock,
           update: transactionUpdateMock,
         }),
     );
@@ -250,6 +262,74 @@ describe('HeroService', () => {
     });
   });
 
+  it('should create a hero and associate selected weapons in one transaction', async () => {
+    equippedWeaponDocuments = [
+      {
+        id: 'weapon-a1',
+        ref: { id: 'weapon-a1', path: 'armes/weapon-a1' },
+        data: () => ({
+          name: 'Épée',
+          bonusPv: 1,
+          bonusDegats: -1,
+          bonusAttaque: 0,
+          bonusEsquive: 0,
+        }),
+      },
+    ];
+
+    await expect(
+      service.createHero(
+        {
+          name: 'Héros équipé',
+          favori: false,
+          pv: 10,
+          degats: 10,
+          attaque: 10,
+          esquive: 10,
+        },
+        ['weapon-a1'],
+      ),
+    ).resolves.toBe('hero-new1');
+
+    expect(transactionSetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'heroes/hero-new1' }),
+      expect.objectContaining({ name: 'Héros équipé', equipmentRevision: 0 }),
+    );
+    expect(transactionUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'armes/weapon-a1' }),
+      { equippedHeroIds: { arrayUnion: 'hero-new1' } },
+    );
+    expect(addDocMock).not.toHaveBeenCalled();
+  });
+
+  it('should update hero stats and selected weapon associations atomically', async () => {
+    equippedWeaponDocuments = [
+      {
+        id: 'weapon-a1',
+        ref: { id: 'weapon-a1', path: 'armes/weapon-a1' },
+        data: () => ({
+          name: 'Épée',
+          bonusPv: 1,
+          bonusDegats: -1,
+          bonusAttaque: 0,
+          bonusEsquive: 0,
+          equippedHeroIds: [],
+        }),
+      },
+    ];
+
+    await service.updateHero({ ...mockHeroes[0], pv: 11, degats: 9 }, ['weapon-a1']);
+
+    expect(transactionUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'heroes/hero-a1' }),
+      expect.objectContaining({ pv: 11, degats: 9, equipmentRevision: 1 }),
+    );
+    expect(transactionUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'armes/weapon-a1' }),
+      { equippedHeroIds: { arrayUnion: 'hero-a1' } },
+    );
+  });
+
   it('should allow a valid allocation below 40 points', async () => {
     await expect(
       service.createHero({
@@ -296,7 +376,37 @@ describe('HeroService', () => {
   it('should delete the hero document by its Firebase id', async () => {
     await service.deleteHero('hero-a1');
 
-    expect(deleteDocMock).toHaveBeenCalledWith(expect.anything());
+    expect(transactionDeleteMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'heroes/hero-a1' }),
+    );
+    expect(deleteDocMock).not.toHaveBeenCalled();
+  });
+
+  it('should detach all equipped weapons in the same transaction before deleting a hero', async () => {
+    equippedWeaponDocuments = [
+      {
+        id: 'weapon-a1',
+        ref: { id: 'weapon-a1', path: 'armes/weapon-a1' },
+        data: () => ({
+          name: 'Épée',
+          bonusPv: 1,
+          bonusDegats: -1,
+          bonusAttaque: 0,
+          bonusEsquive: 0,
+          equippedHeroIds: ['hero-a1', 'hero-b2'],
+        }),
+      },
+    ];
+
+    await service.deleteHero('hero-a1');
+
+    expect(transactionUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'armes/weapon-a1' }),
+      { equippedHeroIds: { arrayRemove: 'hero-a1' } },
+    );
+    expect(transactionDeleteMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'heroes/hero-a1' }),
+    );
   });
 
   it('should emit heroes progressively every 200 ms on the initial snapshot', () => {

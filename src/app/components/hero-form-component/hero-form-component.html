@@ -8,117 +8,237 @@
   } @else {
     <h2>{{ isEditing() ? 'Modifier le héros' : 'Créer un héros' }}</h2>
 
-    <!-- Le même formulaire édite les champs métier ou en crée un nouveau; le service choisit l'opération Firestore. -->
-    <form class="entity-form" (submit)="$event.preventDefault(); saveHero()">
-      <label for="hero-name">Nom du héros</label>
-      <input id="hero-name" type="text" [formField]="heroForm.name" />
+    <!-- Le formulaire et son récapitulatif partagent les mêmes valeurs provisoires avant l'enregistrement atomique. -->
+    <form class="entity-form hero-form-layout" (submit)="$event.preventDefault(); saveHero()">
+      <div class="hero-form-fields">
+        <label for="hero-name">Nom du héros</label>
+        <input id="hero-name" type="text" [formField]="heroForm.name" />
 
-      <label class="entity-form-favorite hero-favorite">
-        Favori
-        <input type="checkbox" [formField]="heroForm.favori" />
-      </label>
-
-      <fieldset class="entity-form-stats hero-stats">
-        <legend>Caractéristiques (40 points maximum, minimum 1 chacune)</legend>
-        <p class="hero-points-counter" aria-live="polite">
-          Points répartis : {{ allocatedPoints() }} / 40
-        </p>
-        @if (allocatedPoints() > 40) {
-          <span class="entity-field-error field-error" role="alert">
-            La somme des caractéristiques ne peut pas dépasser 40 points.
-          </span>
-        }
-        <label for="hero-pv">
-          <app-stat-icon class="stat-icon" kind="pv" />
-          Points de vie (PV)
+        <label class="entity-form-favorite hero-favorite">
+          Favori
+          <input type="checkbox" [formField]="heroForm.favori" />
         </label>
-        <input
-          id="hero-pv"
-          type="number"
-          step="1"
-          [class.invalid-change-field]="updateErrorStats().includes('pv')"
-          [formField]="heroForm.pv"
-          (input)="clearUpdateError()"
-        />
-        @if (heroForm.pv().touched() && heroForm.pv().invalid()) {
-          <span class="entity-field-error field-error"
-            >Les PV doivent être au moins égaux à 1.</span
-          >
+
+        <fieldset class="entity-form-stats hero-stats">
+          <legend>Caractéristiques (40 points maximum, minimum 1 chacune)</legend>
+          <p class="hero-points-counter" aria-live="polite">
+            Points répartis : {{ allocatedPoints() }} / 40
+          </p>
+          @if (allocatedPoints() > 40) {
+            <span class="entity-field-error field-error" role="alert">
+              La somme des caractéristiques ne peut pas dépasser 40 points.
+            </span>
+          }
+          <label for="hero-pv">
+            <app-stat-icon class="stat-icon" kind="pv" />
+            Points de vie (PV)
+          </label>
+          <input
+            id="hero-pv"
+            type="number"
+            step="1"
+            [class.invalid-change-field]="updateErrorStats().includes('pv')"
+            [formField]="heroForm.pv"
+            (input)="clearUpdateError()"
+          />
+          @if (heroForm.pv().touched() && heroForm.pv().invalid()) {
+            <span class="entity-field-error field-error"
+              >Les PV doivent être au moins égaux à 1.</span
+            >
+          }
+
+          <label for="hero-degats">
+            <app-stat-icon class="stat-icon" kind="degats" />
+            Dégâts
+          </label>
+          <input
+            id="hero-degats"
+            type="number"
+            step="1"
+            [class.invalid-change-field]="updateErrorStats().includes('degats')"
+            [formField]="heroForm.degats"
+            (input)="clearUpdateError()"
+          />
+          @if (heroForm.degats().touched() && heroForm.degats().invalid()) {
+            <span class="entity-field-error field-error"
+              >Les dégâts doivent être au moins égaux à 1.</span
+            >
+          }
+
+          <label for="hero-attaque">
+            <app-stat-icon class="stat-icon" kind="attaque" />
+            Attaque
+          </label>
+          <input
+            id="hero-attaque"
+            type="number"
+            step="1"
+            [class.invalid-change-field]="updateErrorStats().includes('attaque')"
+            [formField]="heroForm.attaque"
+            (input)="clearUpdateError()"
+          />
+          @if (heroForm.attaque().touched() && heroForm.attaque().invalid()) {
+            <span class="entity-field-error field-error"
+              >L’attaque doit être au moins égale à 1.</span
+            >
+          }
+
+          <label for="hero-esquive">
+            <app-stat-icon class="stat-icon" kind="esquive" />
+            Esquive
+          </label>
+          <input
+            id="hero-esquive"
+            type="number"
+            step="1"
+            [class.invalid-change-field]="updateErrorStats().includes('esquive')"
+            [formField]="heroForm.esquive"
+            (input)="clearUpdateError()"
+          />
+          @if (heroForm.esquive().touched() && heroForm.esquive().invalid()) {
+            <span class="entity-field-error field-error"
+              >L’esquive doit être au moins égale à 1.</span
+            >
+          }
+        </fieldset>
+
+        @if (updateError() ?? (requiresLoadoutValidation() ? loadoutError() : null); as error) {
+          <p class="entity-form-error" role="alert">{{ error }}</p>
         }
 
-        <label for="hero-degats">
-          <app-stat-icon class="stat-icon" kind="degats" />
-          Dégâts
-        </label>
-        <input
-          id="hero-degats"
-          type="number"
-          step="1"
-          [class.invalid-change-field]="updateErrorStats().includes('degats')"
-          [formField]="heroForm.degats"
-          (input)="clearUpdateError()"
-        />
-        @if (heroForm.degats().touched() && heroForm.degats().invalid()) {
-          <span class="entity-field-error field-error"
-            >Les dégâts doivent être au moins égaux à 1.</span
-          >
-        }
-
-        <label for="hero-attaque">
-          <app-stat-icon class="stat-icon" kind="attaque" />
-          Attaque
-        </label>
-        <input
-          id="hero-attaque"
-          type="number"
-          step="1"
-          [class.invalid-change-field]="updateErrorStats().includes('attaque')"
-          [formField]="heroForm.attaque"
-          (input)="clearUpdateError()"
-        />
-        @if (heroForm.attaque().touched() && heroForm.attaque().invalid()) {
-          <span class="entity-field-error field-error"
-            >L’attaque doit être au moins égale à 1.</span
-          >
-        }
-
-        <label for="hero-esquive">
-          <app-stat-icon class="stat-icon" kind="esquive" />
-          Esquive
-        </label>
-        <input
-          id="hero-esquive"
-          type="number"
-          step="1"
-          [class.invalid-change-field]="updateErrorStats().includes('esquive')"
-          [formField]="heroForm.esquive"
-          (input)="clearUpdateError()"
-        />
-        @if (heroForm.esquive().touched() && heroForm.esquive().invalid()) {
-          <span class="entity-field-error field-error"
-            >L’esquive doit être au moins égale à 1.</span
-          >
-        }
-      </fieldset>
-
-      @if (updateError(); as error) {
-        <p class="entity-form-error" role="alert">{{ error }}</p>
-      }
-
-      <div class="entity-form-actions form-actions">
-        <button type="submit" [disabled]="isSaving() || !hasValidAllocation()">
-          {{
-            isSaving()
-              ? 'Enregistrement…'
-              : isEditing()
-                ? 'Enregistrer les modifications'
-                : 'Créer le héros'
-          }}
-        </button>
-        <button type="button" class="navigation-button" [routerLink]="cancelRoute()">
-          Annuler
-        </button>
+        <div class="entity-form-actions form-actions">
+          <button type="submit" [disabled]="isSaving() || !canSave()">
+            {{
+              isSaving()
+                ? 'Enregistrement…'
+                : isEditing()
+                  ? 'Enregistrer les modifications'
+                  : 'Créer le héros'
+            }}
+          </button>
+          <button type="button" class="navigation-button" [routerLink]="cancelRoute()">
+            Annuler
+          </button>
+        </div>
       </div>
+
+      <aside class="hero-form-summary" aria-label="Récapitulatif du héros">
+        <h3>Récapitulatif</h3>
+        <section class="hero-preview-stats" aria-label="Statistiques effectives">
+          @for (stat of previewStatRows(); track stat.key) {
+            <p
+              class="hero-preview-stat"
+              tabindex="0"
+              [attr.aria-label]="stat.label + ' : ' + stat.total + ', détail ' + stat.breakdown"
+            >
+              <app-stat-icon class="stat-icon" [kind]="stat.key" />
+              {{ stat.label }} :
+              <span class="hero-preview-stat-value">
+                <span class="hero-preview-stat-total">{{ stat.total }}</span>
+                <span class="hero-preview-stat-breakdown" aria-hidden="true">
+                  {{ stat.breakdown }}
+                </span>
+              </span>
+            </p>
+          }
+        </section>
+
+        <section class="hero-form-weapons" aria-labelledby="hero-form-weapons-title">
+          <h4 id="hero-form-weapons-title">Armes équipées</h4>
+          @if (
+            equippedWeapons().length + pendingWeapons().length + missingPendingWeaponIds().length >
+            0
+          ) {
+            <ul>
+              @for (weapon of equippedWeapons(); track weapon.id) {
+                <li>{{ weapon.name }}</li>
+              }
+              @for (weapon of pendingWeapons(); track weapon.id) {
+                <li>
+                  <span>{{ weapon.name }} <span class="pending-label">(à associer)</span></span>
+                  <button
+                    type="button"
+                    class="remove-pending-weapon"
+                    [attr.aria-label]="'Retirer ' + weapon.name + ' de la sélection'"
+                    (click)="
+                      setPendingWeaponIds(pendingWeaponIds().filter((id) => id !== weapon.id))
+                    "
+                  >
+                    ×
+                  </button>
+                </li>
+              }
+              @for (weaponId of missingPendingWeaponIds(); track weaponId) {
+                <li>
+                  <span
+                    >Arme indisponible <span class="pending-label">({{ weaponId }})</span></span
+                  >
+                  <button
+                    type="button"
+                    class="remove-pending-weapon"
+                    [attr.aria-label]="'Retirer l’arme indisponible ' + weaponId"
+                    (click)="
+                      setPendingWeaponIds(pendingWeaponIds().filter((id) => id !== weaponId))
+                    "
+                  >
+                    ×
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (weaponsLoaded()) {
+            <p>Aucune arme équipée.</p>
+          } @else if (weaponLoadError()) {
+            <p role="alert">
+              Impossible de charger les armes. Le récapitulatif peut être incomplet.
+            </p>
+          } @else {
+            <p role="status">Chargement des armes…</p>
+          }
+
+          @if (pendingWeaponIds().length > 0 && !weaponsLoaded()) {
+            <p class="entity-form-error" role="alert">
+              Le chargement des armes est requis pour valider la sélection.
+            </p>
+          } @else if (hasChangedStats() && !weaponsLoaded()) {
+            <p role="status">
+              Les armes ne sont pas disponibles pour l’aperçu ; elles seront tout de même vérifiées
+              à l’enregistrement.
+            </p>
+          } @else if (missingPendingWeaponIds().length > 0) {
+            <p class="entity-form-error" role="alert">
+              Une arme sélectionnée n’est plus disponible. Retirez-la avant de continuer.
+            </p>
+          }
+
+          <button
+            type="button"
+            class="weapon-picker-button"
+            [disabled]="!weaponsLoaded() || remainingWeaponSlots() === 0"
+            (click)="isWeaponPickerOpen.set(true)"
+          >
+            {{
+              remainingWeaponSlots() === 0
+                ? 'Limite de 499 armes atteinte'
+                : pendingWeaponIds().length > 0
+                  ? 'Modifier la sélection'
+                  : 'Associer des armes'
+            }}
+          </button>
+        </section>
+      </aside>
     </form>
+
+    @if (isWeaponPickerOpen()) {
+      <app-hero-weapon-picker
+        [hero]="heroPreview()"
+        [weapons]="weapons()"
+        [equippedWeaponIds]="equippedWeapons().map((weapon) => weapon.id)"
+        [selectedWeaponIds]="pendingWeaponIds()"
+        [remainingWeaponSlots]="remainingWeaponSlots()"
+        (selectionChange)="setPendingWeaponIds($event); isWeaponPickerOpen.set(false)"
+        (close)="isWeaponPickerOpen.set(false)"
+      />
+    }
   }
 </section>

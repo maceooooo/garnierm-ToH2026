@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, switchMap } from 'rxjs';
 import {
+  getEffectiveHeroStatDetails,
   InvalidHeroWeaponChangeError,
   getStatsBelowOneAfterWeaponChange,
   getWeaponChangeErrorMessage,
@@ -15,6 +16,7 @@ import { MessageService } from '../../services/message-service';
 import { WeaponInterface } from '../../data/weapon-interface';
 import { WeaponService } from '../../services/weapon-service';
 import { NavigationHistoryService } from '../../services/navigation-history-service';
+import { WeaponAssociationLimitError } from '../../data/hero-weapon-validation';
 
 @Component({
   imports: [RouterLink, StatIconComponent, DeleteConfirmationComponent],
@@ -54,39 +56,9 @@ export class HeroDetailComponent implements OnInit {
     return {
       ...hero,
       equippedWeapons,
-      stats: {
-        pv: this.getStatDetails(
-          hero.pv,
-          equippedWeapons.map((weapon) => weapon.bonusPv),
-        ),
-        degats: this.getStatDetails(
-          hero.degats,
-          equippedWeapons.map((weapon) => weapon.bonusDegats),
-        ),
-        attaque: this.getStatDetails(
-          hero.attaque,
-          equippedWeapons.map((weapon) => weapon.bonusAttaque),
-        ),
-        esquive: this.getStatDetails(
-          hero.esquive,
-          equippedWeapons.map((weapon) => weapon.bonusEsquive),
-        ),
-      },
+      stats: getEffectiveHeroStatDetails(hero, equippedWeapons),
     };
   });
-
-  private getStatDetails(base: number, bonuses: number[]): { total: number; breakdown: string } {
-    const totalBonus = bonuses.reduce((total, bonus) => total + bonus, 0);
-    const breakdown = bonuses
-      .filter((bonus) => bonus !== 0)
-      .map((bonus) => `${bonus < 0 ? '−' : '+'} ${Math.abs(bonus)}`)
-      .join(' ');
-
-    return {
-      total: base + totalBonus,
-      breakdown: breakdown ? `${base} ${breakdown}` : `${base}`,
-    };
-  }
 
   goBack(): Promise<boolean> {
     return this.navigationHistory.goBack('/heroes');
@@ -217,8 +189,12 @@ export class HeroDetailComponent implements OnInit {
     this.isDeleting.set(true);
     try {
       await this.heroService.deleteHero(hero.id);
-    } catch {
+    } catch (error) {
       this.isDeleting.set(false);
+      if (error instanceof WeaponAssociationLimitError) {
+        this.messageService.add(error.message);
+        return;
+      }
       this.messageService.add(
         'Impossible de supprimer le héros. Vérifiez la connexion et les règles Firestore.',
       );

@@ -13,7 +13,7 @@ import { DeleteConfirmationComponent } from '../delete-confirmation-component/de
 import { StatIconComponent } from '../stat-icon-component/stat-icon-component';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
-import { WeaponService } from '../../services/weapon-service';
+import { EquippedWeaponDeletionError, WeaponService } from '../../services/weapon-service';
 import { WeaponAssociationDialogComponent } from '../weapon-association-dialog/weapon-association-dialog';
 import { NavigationHistoryService } from '../../services/navigation-history-service';
 
@@ -220,8 +220,12 @@ export class WeaponDetailComponent implements OnInit {
     this.isDeleting.set(true);
     try {
       await this.weaponService.deleteWeapon(weapon.id);
-    } catch {
+    } catch (error) {
       this.isDeleting.set(false);
+      if (error instanceof EquippedWeaponDeletionError) {
+        this.messageService.add(error.message);
+        return;
+      }
       this.messageService.add(
         'Impossible de supprimer l’arme. Vérifiez la connexion et les règles Firestore.',
       );

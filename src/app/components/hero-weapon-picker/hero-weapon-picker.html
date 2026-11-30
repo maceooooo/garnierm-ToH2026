@@ -1,0 +1,61 @@
+<div class="picker-backdrop" (click)="close.emit()">
+  <section
+    class="picker-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="picker-title"
+    (click)="$event.stopPropagation()"
+  >
+    <h2 id="picker-title">Associer des armes au héros</h2>
+    <label for="weapon-search">Rechercher une arme</label>
+    <input
+      id="weapon-search"
+      type="search"
+      [value]="searchTerm()"
+      (input)="updateSearchTerm($event)"
+    />
+
+    @if (availableWeapons().length === 0) {
+      <p>Toutes les armes disponibles sont déjà équipées de ce héros.</p>
+    } @else if (filteredWeapons().length === 0) {
+      <p>Aucune arme ne correspond à la recherche.</p>
+    } @else {
+      <ul class="picker-weapon-list">
+        @for (weapon of filteredWeapons(); track weapon.id) {
+          <li>
+            <button
+              type="button"
+              class="picker-weapon"
+              [class.selected]="selection().includes(weapon.id)"
+              [attr.aria-pressed]="selection().includes(weapon.id)"
+              (click)="toggleWeapon(weapon.id)"
+            >
+              <span>{{ weapon.name }}</span>
+              <span aria-hidden="true">{{ selection().includes(weapon.id) ? '✓' : '+' }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (selectionError(); as error) {
+      <p class="picker-selection-warning" role="status">
+        {{ error }} Vous pouvez tout de même garder cette sélection, puis ajuster les
+        caractéristiques dans le formulaire avant l’enregistrement.
+      </p>
+    }
+    @if (selectionLimitReached()) {
+      <p class="picker-selection-warning" role="alert">
+        Vous ne pouvez pas sélectionner plus de {{ remainingWeaponSlots() }} arme(s)
+        supplémentaire(s) pour ce héros.
+      </p>
+    }
+
+    <div class="picker-actions">
+      <button type="button" class="picker-confirm" (click)="confirmSelection()">
+        Utiliser la sélection ({{ selection().length }})
+      </button>
+      <button type="button" class="picker-cancel" (click)="close.emit()">Annuler</button>
+    </div>
+  </section>
+</div>

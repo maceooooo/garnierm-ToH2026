@@ -131,3 +131,145 @@
     max-width: 100%;
   }
 }
+
+.hero-form-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 0.8fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.hero-form-fields {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.hero-form-fields .entity-form-stats {
+  max-width: 100%;
+}
+
+.hero-form-summary {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.hero-form-summary h3,
+.hero-form-weapons h4 {
+  margin: 0 0 12px;
+  color: var(--color-primary-dark);
+}
+
+.hero-preview-stats {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.hero-preview-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.hero-preview-stat-value {
+  display: inline-grid;
+}
+
+.hero-preview-stat-total,
+.hero-preview-stat-breakdown {
+  grid-area: 1 / 1;
+}
+
+.hero-preview-stat-breakdown {
+  visibility: hidden;
+}
+
+.hero-preview-stat:hover .hero-preview-stat-total,
+.hero-preview-stat:focus-visible .hero-preview-stat-total {
+  visibility: hidden;
+}
+
+.hero-preview-stat:hover .hero-preview-stat-breakdown,
+.hero-preview-stat:focus-visible .hero-preview-stat-breakdown {
+  visibility: visible;
+}
+
+.hero-preview-stat:focus-visible {
+  outline: 2px solid #82a9e8;
+  outline-offset: 3px;
+}
+
+.hero-form-weapons {
+  margin-top: 24px;
+}
+
+.hero-form-weapons ul {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-form-weapons li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pending-label {
+  color: #53647b;
+  font-size: 0.875rem;
+}
+
+.remove-pending-weapon {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: #fff0f0;
+  color: #a33a3a;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.weapon-picker-button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: #eaf1fc;
+  color: #2457a6;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.weapon-picker-button:hover {
+  background: #dce8f8;
+}
+
+.weapon-picker-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 760px) {
+  .hero-form-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
