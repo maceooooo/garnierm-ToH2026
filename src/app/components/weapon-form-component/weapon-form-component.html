@@ -12,6 +12,14 @@
       <label for="weapon-name">Nom de l’arme</label>
       <input id="weapon-name" type="text" [formField]="weaponForm.name" />
 
+      @if (bonusChangeError(); as error) {
+        <p class="entity-form-error" role="alert">{{ error }}</p>
+      } @else if (isWeaponEquipped()) {
+        <p class="entity-form-error" role="status">
+          Détachez cette arme de tous les héros avant de modifier ses bonus.
+        </p>
+      }
+
       <fieldset class="entity-form-stats weapon-bonuses">
         <legend>Bonus de caractéristiques (-5 à 5)</legend>
         <p class="weapon-points-counter" aria-live="polite">
@@ -95,7 +103,9 @@
                 : 'Créer l’arme'
           }}
         </button>
-        <button type="button" class="navigation-button" routerLink="/weapons">Annuler</button>
+        <button type="button" class="navigation-button" [routerLink]="cancelRoute()">
+          Annuler
+        </button>
       </div>
     </form>
   }

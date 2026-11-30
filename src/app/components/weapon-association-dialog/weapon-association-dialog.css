@@ -67,6 +67,18 @@
   background: #eaf1fc;
 }
 
+.association-hero.invalid-selection,
+.association-hero.invalid-selection:hover {
+  border-color: #c62828;
+  background: #fff1f1;
+}
+
+.association-selection-error {
+  margin: 8px 0;
+  color: #a11b1b;
+  font-size: 0.875rem;
+}
+
 .association-error {
   color: #8d2929;
 }

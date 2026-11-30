@@ -8,12 +8,18 @@ import {
   deleteDoc,
   doc,
   docSnapshots,
+  getDocs,
   orderBy,
   query,
-  updateDoc,
+  runTransaction,
   where,
 } from '@angular/fire/firestore';
+import {
+  InvalidHeroWeaponChangeError,
+  getStatsBelowOneAfterWeaponChange,
+} from '../data/hero-weapon-validation';
 import { HeroInterface } from '../data/heroInterface';
+import { WeaponInterface } from '../data/weapon-interface';
 import { Observable, map } from 'rxjs';
 import { MessageService } from './message-service';
 import { revealInitialList } from './progressive-list';
@@ -60,6 +66,36 @@ function mapHeroDocument(document: DocumentSnapshot): HeroInterface {
     degats: data['degats'],
     attaque: data['attaque'],
     esquive: data['esquive'],
+  };
+}
+
+function mapWeaponForHeroUpdate(document: DocumentSnapshot): WeaponInterface {
+  const data = document.data();
+  const equippedHeroIds = data?.['equippedHeroIds'];
+  const bonusAttaque = data?.['bonusAttaque'] ?? 0;
+  const bonusEsquive = data?.['bonusEsquive'] ?? 0;
+  const bonuses = [data?.['bonusPv'], data?.['bonusDegats'], bonusAttaque, bonusEsquive];
+  if (
+    !data ||
+    typeof data['name'] !== 'string' ||
+    !bonuses.every(
+      (bonus) => typeof bonus === 'number' && Number.isInteger(bonus) && bonus >= -5 && bonus <= 5,
+    ) ||
+    bonuses.reduce((total, bonus) => total + (typeof bonus === 'number' ? bonus : 0), 0) !== 0 ||
+    !Array.isArray(equippedHeroIds) ||
+    !equippedHeroIds.every((id) => typeof id === 'string')
+  ) {
+    throw new Error(`Le document arme "${document.id}" ne respecte pas le format attendu.`);
+  }
+
+  return {
+    id: document.id,
+    name: data['name'],
+    bonusPv: data['bonusPv'],
+    bonusDegats: data['bonusDegats'],
+    bonusAttaque,
+    bonusEsquive,
+    equippedHeroIds,
   };
 }
 
@@ -115,12 +151,12 @@ export class HeroService {
   }
 
   /**
-   * Met à jour les informations du héros sans modifier l'identifiant du document.
+   * Met à jour le héros et valide ses statistiques contre ses armes équipées si elles changent.
    *
    * @param updatedHero Héros contenant son ID Firestore et les valeurs à enregistrer.
-   * @returns Une promesse résolue après l'écriture, rejetée si les données sont invalides ou si Firestore refuse la mise à jour.
+   * @returns Une promesse rejetée si les statistiques effectives passent sous 1, si les données sont invalides ou si Firestore refuse la mise à jour.
    */
-  updateHero(updatedHero: HeroInterface): Promise<void> {
+  async updateHero(updatedHero: HeroInterface): Promise<void> {
     if (!updatedHero.name.trim() || !hasValidStats(updatedHero)) {
       return Promise.reject(
         new Error(
@@ -130,14 +166,44 @@ export class HeroService {
     }
 
     const heroDocument = doc(this.firestore, 'heroes', updatedHero.id);
-    // Une mise à jour partielle préserve les autres champs éventuels du document.
-    return updateDoc(heroDocument, {
-      name: updatedHero.name,
-      favori: updatedHero.favori,
-      pv: updatedHero.pv,
-      degats: updatedHero.degats,
-      attaque: updatedHero.attaque,
-      esquive: updatedHero.esquive,
+    const equippedWeaponsQuery = query(
+      collection(this.firestore, 'armes'),
+      where('equippedHeroIds', 'array-contains', updatedHero.id),
+    );
+    return runTransaction(this.firestore, async (transaction) => {
+      const currentHeroSnapshot = await transaction.get(heroDocument);
+      if (!currentHeroSnapshot.exists()) {
+        throw new Error('Le héros à modifier est introuvable.');
+      }
+
+      const currentHero = mapHeroDocument(currentHeroSnapshot);
+      const statsChanged =
+        currentHero.pv !== updatedHero.pv ||
+        currentHero.degats !== updatedHero.degats ||
+        currentHero.attaque !== updatedHero.attaque ||
+        currentHero.esquive !== updatedHero.esquive;
+      if (statsChanged) {
+        const equippedWeaponDocuments = await getDocs(equippedWeaponsQuery);
+        const weaponSnapshots = await Promise.all(
+          equippedWeaponDocuments.docs.map((document) => transaction.get(document.ref)),
+        );
+        const weapons = weaponSnapshots
+          .filter((snapshot) => snapshot.exists())
+          .map(mapWeaponForHeroUpdate);
+        const invalidStats = getStatsBelowOneAfterWeaponChange(updatedHero, weapons, null, false);
+        if (invalidStats.length > 0) {
+          throw new InvalidHeroWeaponChangeError(invalidStats);
+        }
+      }
+
+      transaction.update(heroDocument, {
+        name: updatedHero.name,
+        favori: updatedHero.favori,
+        pv: updatedHero.pv,
+        degats: updatedHero.degats,
+        attaque: updatedHero.attaque,
+        esquive: updatedHero.esquive,
+      });
     });
   }
 
@@ -153,6 +219,7 @@ export class HeroService {
     if (!name) {
       throw new Error('Le nom du héros est obligatoire.');
     }
+
     if (!hasValidStats(hero)) {
       throw new Error(
         'Chaque caractéristique doit être au moins à 1 et leur somme ne peut pas dépasser 40.',

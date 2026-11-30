@@ -1,10 +1,11 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { FormField, form, max, min, required, schema } from '@angular/forms/signals';
+import { FormField, disabled, form, max, min, required, schema } from '@angular/forms/signals';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of, switchMap, tap } from 'rxjs';
 import { StatIconComponent } from '../stat-icon-component/stat-icon-component';
 import { MessageService } from '../../services/message-service';
+import { EquippedWeaponBonusChangeError } from '../../data/hero-weapon-validation';
 import { WeaponService } from '../../services/weapon-service';
 
 @Component({
@@ -22,8 +23,17 @@ export class WeaponFormComponent {
 
   weaponId = signal<string | null>(null);
   isEditing = computed(() => this.weaponId() !== null);
+  returnTo = signal<'detail' | null>(null);
+  cancelRoute = computed(() => {
+    const weaponId = this.weaponId();
+    return this.returnTo() === 'detail' && weaponId ? ['/weapons', weaponId] : ['/weapons'];
+  });
   isLoading = signal(false);
   isSaving = signal(false);
+  equippedHeroIds = signal<string[]>([]);
+  bonusFieldsBlocked = signal(false);
+  bonusChangeError = signal<string | null>(null);
+  isWeaponEquipped = computed(() => this.equippedHeroIds().length > 0 || this.bonusFieldsBlocked());
   weaponModel = signal({
     name: '',
     bonusPv: 0,
@@ -48,6 +58,10 @@ export class WeaponFormComponent {
     this.weaponModel,
     schema((path) => {
       required(path.name, { message: 'Le nom de l’arme est obligatoire.' });
+      disabled(path.bonusPv, { when: () => this.isWeaponEquipped() });
+      disabled(path.bonusDegats, { when: () => this.isWeaponEquipped() });
+      disabled(path.bonusAttaque, { when: () => this.isWeaponEquipped() });
+      disabled(path.bonusEsquive, { when: () => this.isWeaponEquipped() });
       min(path.bonusPv, -5, { message: 'Chaque bonus doit être compris entre -5 et 5.' });
       max(path.bonusPv, 5, { message: 'Chaque bonus doit être compris entre -5 et 5.' });
       min(path.bonusDegats, -5, { message: 'Chaque bonus doit être compris entre -5 et 5.' });
@@ -60,12 +74,19 @@ export class WeaponFormComponent {
   );
 
   ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.returnTo.set(params.get('returnTo') === 'detail' ? 'detail' : null);
+    });
+
     this.route.paramMap
       .pipe(
         switchMap((params) => {
           const id = params.get('id');
           this.weaponId.set(id);
           this.isLoading.set(id !== null);
+          this.equippedHeroIds.set([]);
+          this.bonusFieldsBlocked.set(false);
+          this.bonusChangeError.set(null);
           this.weaponModel.set({
             name: '',
             bonusPv: 0,
@@ -99,6 +120,7 @@ export class WeaponFormComponent {
             bonusAttaque: weapon.bonusAttaque,
             bonusEsquive: weapon.bonusEsquive,
           });
+          this.equippedHeroIds.set(weapon.equippedHeroIds ?? []);
         }
       });
   }
@@ -121,6 +143,7 @@ export class WeaponFormComponent {
     }
 
     this.isSaving.set(true);
+    this.bonusChangeError.set(null);
     try {
       const weapon = { name, bonusPv, bonusDegats, bonusAttaque, bonusEsquive };
       const id = this.weaponId();
@@ -129,15 +152,20 @@ export class WeaponFormComponent {
       } else {
         await this.weaponService.createWeapon(weapon);
       }
-    } catch {
-      this.messageService.add(
-        `Impossible de ${this.isEditing() ? 'modifier' : 'créer'} l’arme. Vérifiez la connexion et les règles Firestore.`,
-      );
+    } catch (error) {
+      if (error instanceof EquippedWeaponBonusChangeError && this.isEditing()) {
+        this.bonusChangeError.set(error.message);
+        this.bonusFieldsBlocked.set(true);
+      } else {
+        this.messageService.add(
+          `Impossible de ${this.isEditing() ? 'modifier' : 'créer'} l’arme. Vérifiez la connexion et les règles Firestore.`,
+        );
+      }
       this.isSaving.set(false);
       return;
     }
 
     this.messageService.add(`L’arme a été ${this.isEditing() ? 'modifiée' : 'créée'} avec succès.`);
-    await this.router.navigateByUrl('/weapons');
+    await this.router.navigate(this.cancelRoute());
   }
 }

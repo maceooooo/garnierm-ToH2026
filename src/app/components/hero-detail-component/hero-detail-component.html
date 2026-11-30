@@ -124,12 +124,17 @@
             <button
               type="button"
               class="detach-weapon-button"
+              [class.detach-weapon-invalid]="detachErrors()[weapon.id]"
               [attr.aria-label]="'Détacher ' + weapon.name + ' de ' + selectedHero.name"
+              [attr.aria-invalid]="detachErrors()[weapon.id] ? 'true' : null"
               title="Détacher l’arme"
               (click)="openDetachConfirmation(weapon)"
             >
               ×
             </button>
+            @if (detachErrors()[weapon.id]; as error) {
+              <span class="detach-weapon-error" role="alert">{{ error }}</span>
+            }
           </li>
         }
       </ul>
@@ -146,6 +151,18 @@
   <p>Ce héros n’existe pas dans la liste actuelle.</p>
   <a routerLink="/heroes">Retour à la liste des héros</a>
 }
+
+<button
+  type="button"
+  class="entity-back-action"
+  aria-label="Retour à la page précédente"
+  (click)="goBack()"
+>
+  <svg class="entity-back-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <path d="M19 12H5m7 7-7-7 7-7" />
+  </svg>
+  <span>Retour</span>
+</button>
 
 @if (isDeleteConfirmationOpen() && hero(); as selectedHero) {
   <app-delete-confirmation

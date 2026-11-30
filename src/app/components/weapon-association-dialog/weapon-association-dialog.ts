@@ -1,6 +1,13 @@
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest } from 'rxjs';
+import {
+  InvalidHeroWeaponChangeError,
+  getStatsBelowOneAfterWeaponChange,
+  getWeaponChangeErrorMessage,
+} from '../../data/hero-weapon-validation';
 import { HeroInterface } from '../../data/heroInterface';
+import { WeaponInterface } from '../../data/weapon-interface';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
 import { WeaponService } from '../../services/weapon-service';
@@ -21,11 +28,13 @@ export class WeaponAssociationDialogComponent {
   private messageService = inject(MessageService);
 
   heroes = signal<HeroInterface[]>([]);
+  weapons = signal<WeaponInterface[]>([]);
   searchTerm = signal('');
   selectedHeroId = signal<string | null>(null);
   isLoading = signal(true);
   isAssociating = signal(false);
   errorMessage = signal<string | null>(null);
+  selectionError = signal<string | null>(null);
 
   availableHeroes = computed(() => {
     const equippedHeroIds = new Set(this.equippedHeroIds());
@@ -40,12 +49,15 @@ export class WeaponAssociationDialogComponent {
   });
 
   ngOnInit(): void {
-    this.heroService
-      .getHeroes()
+    combineLatest({
+      heroes: this.heroService.getHeroes(),
+      weapons: this.weaponService.getWeapons(false),
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (heroes) => {
+        next: ({ heroes, weapons }) => {
           this.heroes.set(heroes);
+          this.weapons.set(weapons);
           this.isLoading.set(false);
           this.errorMessage.set(null);
         },
@@ -59,6 +71,13 @@ export class WeaponAssociationDialogComponent {
 
   selectHero(heroId: string): void {
     this.selectedHeroId.set(heroId);
+    const hero = this.availableHeroes().find((candidate) => candidate.id === heroId);
+    const invalidStats = hero
+      ? getStatsBelowOneAfterWeaponChange(hero, this.weapons(), this.weaponId(), true)
+      : [];
+    this.selectionError.set(
+      invalidStats.length > 0 ? getWeaponChangeErrorMessage(invalidStats) : null,
+    );
   }
 
   updateSearchTerm(event: Event): void {
@@ -69,7 +88,7 @@ export class WeaponAssociationDialogComponent {
 
   async confirmAssociation(): Promise<void> {
     const selectedHero = this.availableHeroes().find((hero) => hero.id === this.selectedHeroId());
-    if (!selectedHero || this.isAssociating()) {
+    if (!selectedHero || this.isAssociating() || this.selectionError()) {
       return;
     }
 
@@ -77,9 +96,13 @@ export class WeaponAssociationDialogComponent {
     this.errorMessage.set(null);
     try {
       await this.weaponService.associateHero(this.weaponId(), selectedHero.id);
-    } catch {
+    } catch (error) {
       this.isAssociating.set(false);
-      this.errorMessage.set('Impossible d’associer l’arme à ce héros. Vérifiez la connexion.');
+      this.errorMessage.set(
+        error instanceof InvalidHeroWeaponChangeError
+          ? error.message
+          : 'Impossible d’associer l’arme à ce héros. Vérifiez la connexion.',
+      );
       this.messageService.add('Impossible d’associer l’arme à ce héros.');
       return;
     }

@@ -1,14 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
+import { vi } from 'vitest';
 import { HeroInterface } from '../../data/heroInterface';
 import { HeroService } from '../../services/hero-service';
+import { MessageService } from '../../services/message-service';
 import { HeroesComponent } from './heroes-component';
 
 // Vérifie que la page de liste peut être instanciée avec ses dépendances de routage.
 describe('HeroesComponent', () => {
   let component: HeroesComponent;
   let fixture: ComponentFixture<HeroesComponent>;
+  let getHeroes: ReturnType<typeof vi.fn>;
+  let addMessage: ReturnType<typeof vi.fn>;
   const hero: HeroInterface = {
     id: 'hero-a1',
     name: 'Hero A',
@@ -20,11 +24,14 @@ describe('HeroesComponent', () => {
   };
 
   beforeEach(async () => {
+    getHeroes = vi.fn(() => of([hero]));
+    addMessage = vi.fn();
     await TestBed.configureTestingModule({
       imports: [HeroesComponent],
       providers: [
         provideRouter([]),
-        { provide: HeroService, useValue: { getHeroes: () => of([hero]) } },
+        { provide: HeroService, useValue: { getHeroes } },
+        { provide: MessageService, useValue: { add: addMessage } },
       ],
     }).compileComponents();
 
@@ -52,5 +59,31 @@ describe('HeroesComponent', () => {
     expect(heroLink.getAttribute('href')).toBe('/detail/hero-a1');
     expect(favorite.textContent).toContain('★');
     expect(editLink.getAttribute('href')).toBe('/heroes/hero-a1/edit');
+  });
+
+  it('should replace the list with an empty state after a successful empty response', () => {
+    getHeroes.mockReturnValueOnce(of([]));
+    const emptyFixture = TestBed.createComponent(HeroesComponent);
+    emptyFixture.detectChanges();
+
+    const message = emptyFixture.nativeElement.querySelector('.empty-list-message') as HTMLElement;
+    expect(message.textContent).toContain('Aucun héros');
+    expect(message.getAttribute('role')).toBe('status');
+    expect(emptyFixture.nativeElement.querySelector('.entity-list')).toBeNull();
+  });
+
+  it('should not show an empty state while loading or after a load error', () => {
+    const heroes = new Subject<HeroInterface[]>();
+    getHeroes.mockReturnValueOnce(heroes);
+    const loadingFixture = TestBed.createComponent(HeroesComponent);
+    loadingFixture.detectChanges();
+
+    expect(loadingFixture.nativeElement.querySelector('.empty-list-message')).toBeNull();
+
+    heroes.error(new Error('Load failed'));
+    loadingFixture.detectChanges();
+
+    expect(loadingFixture.nativeElement.querySelector('.empty-list-message')).toBeNull();
+    expect(addMessage).toHaveBeenCalledWith('Impossible de charger la liste des héros.');
   });
 });

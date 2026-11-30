@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { HeroInterface } from '../../data/heroInterface';
 import { HeroService } from '../../services/hero-service';
+import { MessageService } from '../../services/message-service';
 import { DashboardComponent } from './dashboard-component';
 
 // Le test vérifie que le tableau de bord peut être créé avec son fournisseur de navigation.
@@ -20,12 +21,18 @@ describe('DashboardComponent', () => {
     esquive: 10,
   };
   const getHeroes = vi.fn(() => of([hero]));
+  const addMessage = vi.fn();
 
   beforeEach(async () => {
     getHeroes.mockClear();
+    addMessage.mockClear();
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
-      providers: [provideRouter([]), { provide: HeroService, useValue: { getHeroes } }],
+      providers: [
+        provideRouter([]),
+        { provide: HeroService, useValue: { getHeroes } },
+        { provide: MessageService, useValue: { add: addMessage } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DashboardComponent);
@@ -54,5 +61,31 @@ describe('DashboardComponent', () => {
 
   it('should request only favorites for the dashboard', () => {
     expect(getHeroes).toHaveBeenLastCalledWith(4, true);
+  });
+
+  it('should replace the list with an empty state when there are no favorites', () => {
+    getHeroes.mockReturnValueOnce(of([]));
+    const emptyFixture = TestBed.createComponent(DashboardComponent);
+    emptyFixture.detectChanges();
+
+    const message = emptyFixture.nativeElement.querySelector('.empty-list-message') as HTMLElement;
+    expect(message.textContent).toContain('Aucun héros favori');
+    expect(message.getAttribute('role')).toBe('status');
+    expect(emptyFixture.nativeElement.querySelector('.entity-list')).toBeNull();
+  });
+
+  it('should not show an empty state while favorites are loading or after an error', () => {
+    const heroes = new Subject<HeroInterface[]>();
+    getHeroes.mockReturnValueOnce(heroes);
+    const loadingFixture = TestBed.createComponent(DashboardComponent);
+    loadingFixture.detectChanges();
+
+    expect(loadingFixture.nativeElement.querySelector('.empty-list-message')).toBeNull();
+
+    heroes.error(new Error('Load failed'));
+    loadingFixture.detectChanges();
+
+    expect(loadingFixture.nativeElement.querySelector('.empty-list-message')).toBeNull();
+    expect(addMessage).toHaveBeenCalledWith('Impossible de charger les héros du tableau de bord.');
   });
 });

@@ -8,31 +8,37 @@
   <p class="weapon-load-error" role="alert">{{ error }}</p>
 }
 
-<ul class="entity-list weapons">
-  @for (weapon of weapons(); track weapon.id) {
-    <li>
-      <a class="entity-view-link weapon-view-link" [routerLink]="['/weapons', weapon.id]">
-        <span class="weapon-name">{{ weapon.name }}</span>
-      </a>
-      <a
-        class="entity-edit-link weapon-edit-link"
-        [routerLink]="['/weapons', weapon.id, 'edit']"
-        [attr.aria-label]="'Modifier ' + weapon.name"
-        title="Modifier l’arme"
-      >
-        ✎
-      </a>
-      <button
-        type="button"
-        class="weapon-associate-button"
-        [attr.aria-label]="'Associer ' + weapon.name + ' à un héros'"
-        (click)="openAssociation(weapon)"
-      >
-        Associer
-      </button>
-    </li>
+@if (hasLoaded() && !loadError()) {
+  @if (weapons().length === 0) {
+    <p class="empty-list-message" role="status">Aucune arme pour le moment.</p>
+  } @else {
+    <ul class="entity-list weapons">
+      @for (weapon of weapons(); track weapon.id) {
+        <li>
+          <a class="entity-view-link weapon-view-link" [routerLink]="['/weapons', weapon.id]">
+            <span class="weapon-name">{{ weapon.name }}</span>
+          </a>
+          <a
+            class="entity-edit-link weapon-edit-link"
+            [routerLink]="['/weapons', weapon.id, 'edit']"
+            [attr.aria-label]="'Modifier ' + weapon.name"
+            title="Modifier l’arme"
+          >
+            ✎
+          </a>
+          <button
+            type="button"
+            class="weapon-associate-button"
+            [attr.aria-label]="'Associer ' + weapon.name + ' à un héros'"
+            (click)="openAssociation(weapon)"
+          >
+            Associer
+          </button>
+        </li>
+      }
+    </ul>
   }
-</ul>
+}
 
 @if (weaponToAssociate(); as weapon) {
   <app-weapon-association-dialog

@@ -32,7 +32,14 @@
           <app-stat-icon class="stat-icon" kind="pv" />
           Points de vie (PV)
         </label>
-        <input id="hero-pv" type="number" step="1" [formField]="heroForm.pv" />
+        <input
+          id="hero-pv"
+          type="number"
+          step="1"
+          [class.invalid-change-field]="updateErrorStats().includes('pv')"
+          [formField]="heroForm.pv"
+          (input)="clearUpdateError()"
+        />
         @if (heroForm.pv().touched() && heroForm.pv().invalid()) {
           <span class="entity-field-error field-error"
             >Les PV doivent être au moins égaux à 1.</span
@@ -43,7 +50,14 @@
           <app-stat-icon class="stat-icon" kind="degats" />
           Dégâts
         </label>
-        <input id="hero-degats" type="number" step="1" [formField]="heroForm.degats" />
+        <input
+          id="hero-degats"
+          type="number"
+          step="1"
+          [class.invalid-change-field]="updateErrorStats().includes('degats')"
+          [formField]="heroForm.degats"
+          (input)="clearUpdateError()"
+        />
         @if (heroForm.degats().touched() && heroForm.degats().invalid()) {
           <span class="entity-field-error field-error"
             >Les dégâts doivent être au moins égaux à 1.</span
@@ -54,7 +68,14 @@
           <app-stat-icon class="stat-icon" kind="attaque" />
           Attaque
         </label>
-        <input id="hero-attaque" type="number" step="1" [formField]="heroForm.attaque" />
+        <input
+          id="hero-attaque"
+          type="number"
+          step="1"
+          [class.invalid-change-field]="updateErrorStats().includes('attaque')"
+          [formField]="heroForm.attaque"
+          (input)="clearUpdateError()"
+        />
         @if (heroForm.attaque().touched() && heroForm.attaque().invalid()) {
           <span class="entity-field-error field-error"
             >L’attaque doit être au moins égale à 1.</span
@@ -65,13 +86,24 @@
           <app-stat-icon class="stat-icon" kind="esquive" />
           Esquive
         </label>
-        <input id="hero-esquive" type="number" step="1" [formField]="heroForm.esquive" />
+        <input
+          id="hero-esquive"
+          type="number"
+          step="1"
+          [class.invalid-change-field]="updateErrorStats().includes('esquive')"
+          [formField]="heroForm.esquive"
+          (input)="clearUpdateError()"
+        />
         @if (heroForm.esquive().touched() && heroForm.esquive().invalid()) {
           <span class="entity-field-error field-error"
             >L’esquive doit être au moins égale à 1.</span
           >
         }
       </fieldset>
+
+      @if (updateError(); as error) {
+        <p class="entity-form-error" role="alert">{{ error }}</p>
+      }
 
       <div class="entity-form-actions form-actions">
         <button type="submit" [disabled]="isSaving() || !hasValidAllocation()">

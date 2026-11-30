@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { WeaponInterface } from '../../data/weapon-interface';
 import { HeroService } from '../../services/hero-service';
@@ -89,6 +89,32 @@ describe('WeaponsComponent', () => {
     );
   });
 
+  it('should replace the list with an empty state after a successful empty response', () => {
+    getWeapons.mockReturnValueOnce(of([]));
+    const emptyFixture = TestBed.createComponent(WeaponsComponent);
+    emptyFixture.detectChanges();
+
+    const message = emptyFixture.nativeElement.querySelector('.empty-list-message') as HTMLElement;
+    expect(message.textContent).toContain('Aucune arme');
+    expect(message.getAttribute('role')).toBe('status');
+    expect(emptyFixture.nativeElement.querySelector('.entity-list')).toBeNull();
+  });
+
+  it('should not show an empty state while the weapons are loading', () => {
+    const weapons = new Subject<WeaponInterface[]>();
+    getWeapons.mockReturnValueOnce(weapons);
+    const loadingFixture = TestBed.createComponent(WeaponsComponent);
+    loadingFixture.detectChanges();
+
+    expect(loadingFixture.nativeElement.querySelector('.empty-list-message')).toBeNull();
+
+    weapons.next([]);
+    loadingFixture.detectChanges();
+
+    expect(loadingFixture.nativeElement.querySelector('.empty-list-message')).not.toBeNull();
+    expect(loadingFixture.nativeElement.querySelector('.entity-list')).toBeNull();
+  });
+
   it('should explain when Firestore denies reading the armes collection', async () => {
     getWeapons.mockReturnValueOnce(throwError(() => ({ code: 'permission-denied' })));
     const errorFixture = TestBed.createComponent(WeaponsComponent);
@@ -102,6 +128,7 @@ describe('WeaponsComponent', () => {
     expect(errorMessage.textContent).toContain('règles de lecture');
     expect(errorFixture.componentInstance.weapons()).toEqual([]);
     expect(addMessage).toHaveBeenCalledWith(errorMessage.textContent);
+    expect(errorFixture.nativeElement.querySelector('.empty-list-message')).toBeNull();
   });
 
   it('should identify the expected fields when a weapon document is invalid', async () => {

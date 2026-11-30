@@ -35,6 +35,8 @@
               type="button"
               class="association-hero"
               [class.selected]="selectedHeroId() === hero.id"
+              [class.invalid-selection]="selectedHeroId() === hero.id && selectionError()"
+              [attr.aria-invalid]="selectedHeroId() === hero.id && selectionError() ? 'true' : null"
               [attr.aria-pressed]="selectedHeroId() === hero.id"
               (click)="selectHero(hero.id)"
               (dblclick)="confirmOnDoubleClick(hero)"
@@ -46,11 +48,15 @@
       </ul>
     }
 
+    @if (selectionError(); as error) {
+      <p class="association-selection-error" role="alert">{{ error }}</p>
+    }
+
     <div class="association-actions">
       <button
         type="button"
         class="association-confirm"
-        [disabled]="!selectedHeroId() || isAssociating() || isLoading()"
+        [disabled]="!selectedHeroId() || !!selectionError() || isAssociating() || isLoading()"
         (click)="confirmAssociation()"
       >
         {{ isAssociating() ? 'Association…' : 'Confirmer' }}

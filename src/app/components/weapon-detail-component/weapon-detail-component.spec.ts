@@ -11,6 +11,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { WeaponInterface } from '../../data/weapon-interface';
 import { MessageService } from '../../services/message-service';
+import { NavigationHistoryService } from '../../services/navigation-history-service';
 import { WeaponService } from '../../services/weapon-service';
 import { HeroService } from '../../services/hero-service';
 import { WeaponDetailComponent } from './weapon-detail-component';
@@ -21,6 +22,7 @@ describe('WeaponDetailComponent', () => {
   let deleteWeapon: ReturnType<typeof vi.fn>;
   let addMessage: ReturnType<typeof vi.fn>;
   let navigateByUrl: ReturnType<typeof vi.spyOn>;
+  let goBack: ReturnType<typeof vi.fn>;
   const weapon: WeaponInterface = {
     id: 'weapon-a1',
     name: 'Épée',
@@ -34,6 +36,7 @@ describe('WeaponDetailComponent', () => {
   beforeEach(async () => {
     deleteWeapon = vi.fn().mockResolvedValue(undefined);
     addMessage = vi.fn();
+    goBack = vi.fn().mockResolvedValue(true);
     await TestBed.configureTestingModule({
       imports: [WeaponDetailComponent],
       providers: [
@@ -70,6 +73,7 @@ describe('WeaponDetailComponent', () => {
           },
         },
         { provide: MessageService, useValue: { add: addMessage } },
+        { provide: NavigationHistoryService, useValue: { goBack } },
       ],
     }).compileComponents();
 
@@ -93,6 +97,29 @@ describe('WeaponDetailComponent', () => {
     expect(bonuses.querySelectorAll('app-stat-icon')).toHaveLength(4);
   });
 
+  it('should go back from the weapon detail page', () => {
+    fixture.detectChanges();
+
+    const backButton = fixture.nativeElement.querySelector(
+      '.entity-back-action',
+    ) as HTMLButtonElement;
+    expect(backButton.getAttribute('aria-label')).toBe('Retour à la page précédente');
+    expect(backButton.querySelector('.entity-back-arrow')?.getAttribute('viewBox')).toBe(
+      '0 0 24 24',
+    );
+    expect(backButton.querySelector('.entity-back-arrow')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
+    expect(backButton.textContent).toContain('Retour');
+    expect(backButton.previousElementSibling?.classList.contains('weapon-detail-content')).toBe(
+      true,
+    );
+
+    backButton.click();
+
+    expect(goBack).toHaveBeenCalledWith('/weapons');
+  });
+
   it('should link to edit and share the delete confirmation dialog', () => {
     fixture.detectChanges();
 
@@ -102,7 +129,8 @@ describe('WeaponDetailComponent', () => {
     ) as HTMLButtonElement;
     expect(editButton.nativeElement.tagName).toBe('BUTTON');
     expect(editButton.nativeElement.classList.contains('entity-action')).toBe(true);
-    expect(editButton.injector.get(RouterLink).urlTree?.toString()).toBe('/weapons/weapon-a1/edit');
+    const editRoute = editButton.injector.get(RouterLink).urlTree;
+    expect(editRoute?.toString()).toBe('/weapons/weapon-a1/edit?returnTo=detail');
     expect(deleteButton.getAttribute('aria-label')).toBe('Supprimer Épée');
 
     deleteButton.click();

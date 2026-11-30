@@ -15,9 +15,13 @@ const {
   deleteDocMock,
   docMock,
   docSnapshotsMock,
+  getDocsMock,
   orderByMock,
   queryMock,
-  updateDocMock,
+  runTransactionMock,
+  transactionGetMock,
+  transactionUpdateMock,
+  whereMock,
 } = vi.hoisted(() => ({
   addDocMock: vi.fn(),
   arrayRemoveMock: vi.fn((value: string) => ({ arrayRemove: value })),
@@ -27,9 +31,13 @@ const {
   deleteDocMock: vi.fn(),
   docMock: vi.fn(() => ({})),
   docSnapshotsMock: vi.fn(),
+  getDocsMock: vi.fn(),
   orderByMock: vi.fn(() => ({})),
-  queryMock: vi.fn(() => ({})),
-  updateDocMock: vi.fn(),
+  queryMock: vi.fn(),
+  runTransactionMock: vi.fn(),
+  transactionGetMock: vi.fn(),
+  transactionUpdateMock: vi.fn(),
+  whereMock: vi.fn(),
 }));
 
 vi.mock('@angular/fire/firestore', () => ({
@@ -42,14 +50,18 @@ vi.mock('@angular/fire/firestore', () => ({
   deleteDoc: deleteDocMock,
   doc: docMock,
   docSnapshots: docSnapshotsMock,
+  getDocs: getDocsMock,
   orderBy: orderByMock,
   query: queryMock,
-  updateDoc: updateDocMock,
+  runTransaction: runTransactionMock,
+  where: whereMock,
 }));
 
 describe('WeaponService', () => {
   let service: WeaponService;
   const addMessage = vi.fn();
+  let heroData: Record<string, unknown>;
+  let transactionWeapons: WeaponInterface[];
   const weapon: WeaponInterface = {
     id: 'weapon-a1',
     name: 'Épée',
@@ -62,6 +74,78 @@ describe('WeaponService', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    heroData = {
+      name: 'Archer',
+      favori: false,
+      pv: 10,
+      degats: 10,
+      attaque: 10,
+      esquive: 10,
+    };
+    transactionWeapons = [weapon];
+    docMock.mockImplementation((...args: unknown[]) => {
+      const collectionName = String(args[1]);
+      const id = String(args[2]);
+      return { id, path: `${collectionName}/${id}` };
+    });
+    collectionMock.mockImplementation((...args: unknown[]) => ({
+      path: String(args[1]),
+    }));
+    whereMock.mockImplementation((field: string, _operator: string, value: string) => ({
+      field,
+      value,
+    }));
+    queryMock.mockImplementation((_collection: unknown, constraint: { value?: string }) => ({
+      kind: 'equipped-weapons-query',
+      heroId: constraint.value,
+    }));
+    getDocsMock.mockImplementation(async (weaponQuery: { heroId?: string }) => ({
+      docs: transactionWeapons
+        .filter((item) => item.equippedHeroIds.includes(weaponQuery.heroId ?? ''))
+        .map((item) => ({
+          id: item.id,
+          ref: { id: item.id, path: `armes/${item.id}` },
+          data: () => ({
+            name: item.name,
+            bonusPv: item.bonusPv,
+            bonusDegats: item.bonusDegats,
+            bonusAttaque: item.bonusAttaque,
+            bonusEsquive: item.bonusEsquive,
+            equippedHeroIds: item.equippedHeroIds,
+          }),
+        })),
+    }));
+    transactionGetMock.mockImplementation(
+      async (reference: { id?: string; path?: string; kind?: string; heroId?: string }) => {
+        if (reference.path?.startsWith('heroes/')) {
+          return { id: reference.id, exists: () => true, data: () => heroData };
+        }
+
+        const currentWeapon = transactionWeapons.find((item) => item.id === reference.id);
+        return {
+          id: reference.id,
+          exists: () => currentWeapon !== undefined,
+          data: () =>
+            currentWeapon
+              ? {
+                  name: currentWeapon.name,
+                  bonusPv: currentWeapon.bonusPv,
+                  bonusDegats: currentWeapon.bonusDegats,
+                  bonusAttaque: currentWeapon.bonusAttaque,
+                  bonusEsquive: currentWeapon.bonusEsquive,
+                  equippedHeroIds: currentWeapon.equippedHeroIds,
+                }
+              : undefined,
+        };
+      },
+    );
+    runTransactionMock.mockImplementation(
+      async (_firestore: unknown, callback: (transaction: unknown) => Promise<void>) =>
+        callback({
+          get: transactionGetMock,
+          update: transactionUpdateMock,
+        }),
+    );
     collectionSnapshotsMock.mockReturnValue(
       of([
         {
@@ -92,7 +176,6 @@ describe('WeaponService', () => {
       }),
     );
     addDocMock.mockResolvedValue({ id: 'weapon-new1' });
-    updateDocMock.mockResolvedValue(undefined);
     deleteDocMock.mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       providers: [
@@ -218,7 +301,7 @@ describe('WeaponService', () => {
       'Le nom et les bonus de l’arme doivent être valides.',
     );
     expect(addDocMock).not.toHaveBeenCalled();
-    expect(updateDocMock).not.toHaveBeenCalled();
+    expect(transactionUpdateMock).not.toHaveBeenCalled();
   });
 
   it('should reject bonuses whose sum is not zero before creating or updating', async () => {
@@ -231,7 +314,7 @@ describe('WeaponService', () => {
       'Le nom et les bonus de l’arme doivent être valides.',
     );
     expect(addDocMock).not.toHaveBeenCalled();
-    expect(updateDocMock).not.toHaveBeenCalled();
+    expect(transactionUpdateMock).not.toHaveBeenCalled();
   });
 
   it('should update all weapon fields without changing the document id', async () => {
@@ -244,13 +327,34 @@ describe('WeaponService', () => {
     });
 
     expect(docMock).toHaveBeenCalledWith(expect.anything(), 'armes', weapon.id);
-    expect(updateDocMock).toHaveBeenCalledWith(expect.anything(), {
+    expect(transactionUpdateMock).toHaveBeenCalledWith(expect.anything(), {
       name: 'Hache',
       bonusPv: 2,
       bonusDegats: -1,
       bonusAttaque: 0,
       bonusEsquive: -1,
     });
+  });
+
+  it('should allow changing the name of an equipped weapon without reading every hero', async () => {
+    transactionWeapons = [{ ...weapon, equippedHeroIds: ['hero-a1', 'hero-b2'] }];
+
+    await service.updateWeapon({ ...weapon, name: 'Épée renommée' });
+
+    expect(transactionUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'armes/weapon-a1' }),
+      expect.objectContaining({ name: 'Épée renommée' }),
+    );
+    expect(transactionGetMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('should block changing the bonuses of an equipped weapon', async () => {
+    transactionWeapons = [{ ...weapon, equippedHeroIds: ['hero-a1'] }];
+
+    await expect(service.updateWeapon({ ...weapon, bonusPv: 3, bonusDegats: -3 })).rejects.toThrow(
+      'Détachez cette arme de tous les héros avant de modifier ses bonus.',
+    );
+    expect(transactionUpdateMock).not.toHaveBeenCalled();
   });
 
   it('should delete the weapon document by its Firestore id', async () => {
@@ -265,19 +369,67 @@ describe('WeaponService', () => {
 
     expect(docMock).toHaveBeenCalledWith(expect.anything(), 'armes', weapon.id);
     expect(arrayUnionMock).toHaveBeenCalledWith('hero-a1');
-    expect(updateDocMock).toHaveBeenCalledWith(expect.anything(), {
+    expect(transactionUpdateMock).toHaveBeenCalledWith(expect.anything(), {
       equippedHeroIds: { arrayUnion: 'hero-a1' },
     });
   });
 
   it('should remove only the requested hero id from a weapon association list', async () => {
+    transactionWeapons = [{ ...weapon, equippedHeroIds: ['hero-a1'] }];
     await service.disassociateHero(weapon.id, 'hero-a1');
 
     expect(docMock).toHaveBeenCalledWith(expect.anything(), 'armes', weapon.id);
     expect(arrayRemoveMock).toHaveBeenCalledWith('hero-a1');
-    expect(updateDocMock).toHaveBeenCalledWith(expect.anything(), {
+    expect(transactionUpdateMock).toHaveBeenCalledWith(expect.anything(), {
       equippedHeroIds: { arrayRemove: 'hero-a1' },
     });
+  });
+
+  it('should reject associating an item that would reduce an effective stat below one', async () => {
+    heroData = { ...heroData, pv: 1, degats: 1, attaque: 1, esquive: 1 };
+    transactionWeapons = [
+      {
+        ...weapon,
+        bonusPv: -1,
+        bonusDegats: 1,
+        bonusAttaque: 0,
+        bonusEsquive: 0,
+      },
+    ];
+
+    await expect(service.associateHero(weapon.id, 'hero-a1')).rejects.toThrow(
+      'Cette opération ferait passer PV sous 1 pour ce héros.',
+    );
+    expect(transactionUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('should reject detaching an item that would reduce an effective stat below one', async () => {
+    heroData = { ...heroData, pv: 1, degats: 1, attaque: 1, esquive: 1 };
+    transactionWeapons = [
+      {
+        ...weapon,
+        bonusPv: 2,
+        bonusDegats: -2,
+        bonusAttaque: 0,
+        bonusEsquive: 0,
+        equippedHeroIds: ['hero-a1'],
+      },
+      {
+        ...weapon,
+        id: 'weapon-b2',
+        name: 'Bouclier',
+        bonusPv: -2,
+        bonusDegats: 2,
+        bonusAttaque: 0,
+        bonusEsquive: 0,
+        equippedHeroIds: ['hero-a1'],
+      },
+    ];
+
+    await expect(service.disassociateHero(weapon.id, 'hero-a1')).rejects.toThrow(
+      'Cette opération ferait passer PV sous 1 pour ce héros.',
+    );
+    expect(transactionUpdateMock).not.toHaveBeenCalled();
   });
 
   it('should default new bonuses on legacy weapons and treat them as unassociated', async () => {

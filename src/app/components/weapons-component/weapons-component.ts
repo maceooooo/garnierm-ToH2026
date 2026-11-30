@@ -19,6 +19,7 @@ export class WeaponsComponent {
 
   weapons = signal<WeaponInterface[]>([]);
   loadError = signal<string | null>(null);
+  hasLoaded = signal(false);
   weaponToAssociate = signal<WeaponInterface | null>(null);
 
   openAssociation(weapon: WeaponInterface): void {
@@ -37,6 +38,7 @@ export class WeaponsComponent {
         next: (weapons) => {
           this.weapons.set(weapons);
           this.loadError.set(null);
+          this.hasLoaded.set(true);
         },
         error: (error: unknown) => {
           const message = this.getLoadErrorMessage(error);

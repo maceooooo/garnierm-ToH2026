@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { HeroInterface } from '../../data/heroInterface';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
+import { NavigationHistoryService } from '../../services/navigation-history-service';
 import { WeaponInterface } from '../../data/weapon-interface';
 import { WeaponService } from '../../services/weapon-service';
 import { HeroDetailComponent } from './hero-detail-component';
@@ -20,6 +21,7 @@ describe('HeroDetailComponent', () => {
   let navigateByUrl: ReturnType<typeof vi.spyOn>;
   let getWeapons: ReturnType<typeof vi.fn>;
   let disassociateHero: ReturnType<typeof vi.fn>;
+  let goBack: ReturnType<typeof vi.fn>;
   let weaponSnapshots: BehaviorSubject<WeaponInterface[]>;
 
   beforeEach(async () => {
@@ -29,6 +31,7 @@ describe('HeroDetailComponent', () => {
     weaponSnapshots = new BehaviorSubject<WeaponInterface[]>([]);
     getWeapons = vi.fn(() => weaponSnapshots.asObservable());
     disassociateHero = vi.fn().mockResolvedValue(undefined);
+    goBack = vi.fn().mockResolvedValue(true);
     await TestBed.configureTestingModule({
       imports: [HeroDetailComponent],
       providers: [
@@ -55,6 +58,7 @@ describe('HeroDetailComponent', () => {
         },
         { provide: WeaponService, useValue: { getWeapons, disassociateHero } },
         { provide: MessageService, useValue: { add: addMessage } },
+        { provide: NavigationHistoryService, useValue: { goBack } },
         {
           provide: ActivatedRoute,
           useValue: { paramMap: of(convertToParamMap({ id: 'hero-a1' })) },
@@ -199,6 +203,43 @@ describe('HeroDetailComponent', () => {
     expect(disassociateHero).not.toHaveBeenCalled();
   });
 
+  it('should mark the detach button and explain when detaching would reduce a stat below one', () => {
+    const hero = component.hero()!;
+    const weapon: WeaponInterface = {
+      id: 'weapon-a1',
+      name: 'Épée',
+      bonusPv: 2,
+      bonusDegats: -2,
+      bonusAttaque: 0,
+      bonusEsquive: 0,
+      equippedHeroIds: [hero.id],
+    };
+    const balancingWeapon: WeaponInterface = {
+      ...weapon,
+      id: 'weapon-b2',
+      name: 'Bouclier',
+      bonusPv: -2,
+      bonusDegats: 2,
+    };
+    component.hero.set({ ...hero, pv: 1, degats: 1, attaque: 1, esquive: 1 });
+    weaponSnapshots.next([weapon, balancingWeapon]);
+    fixture.detectChanges();
+
+    const detachButton = fixture.nativeElement.querySelector(
+      '.detach-weapon-button',
+    ) as HTMLButtonElement;
+    detachButton.click();
+    fixture.detectChanges();
+
+    expect(detachButton.classList.contains('detach-weapon-invalid')).toBe(true);
+    expect(detachButton.getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Cette opération ferait passer PV sous 1 pour ce héros.',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain('Détacher l’arme ?');
+    expect(disassociateHero).not.toHaveBeenCalled();
+  });
+
   it('should cancel detaching without changing the weapon association', () => {
     const weapon: WeaponInterface = {
       id: 'weapon-a1',
@@ -278,6 +319,27 @@ describe('HeroDetailComponent', () => {
       .query(By.css('.hero-edit-action'))
       .injector.get(RouterLink);
     expect(editRoute.urlTree?.toString()).toBe('/heroes/hero-a1/edit?returnTo=detail');
+  });
+
+  it('should go back from the hero detail page', () => {
+    fixture.detectChanges();
+
+    const backButton = fixture.nativeElement.querySelector(
+      '.entity-back-action',
+    ) as HTMLButtonElement;
+    expect(backButton.getAttribute('aria-label')).toBe('Retour à la page précédente');
+    expect(backButton.querySelector('.entity-back-arrow')?.getAttribute('viewBox')).toBe(
+      '0 0 24 24',
+    );
+    expect(backButton.querySelector('.entity-back-arrow')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
+    expect(backButton.textContent).toContain('Retour');
+    expect(backButton.previousElementSibling?.classList.contains('equipped-weapons')).toBe(true);
+
+    backButton.click();
+
+    expect(goBack).toHaveBeenCalledWith('/heroes');
   });
 
   it('should open a styled confirmation without deleting immediately', () => {

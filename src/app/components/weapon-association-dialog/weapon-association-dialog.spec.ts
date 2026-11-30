@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { HeroInterface } from '../../data/heroInterface';
+import { WeaponInterface } from '../../data/weapon-interface';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
 import { WeaponService } from '../../services/weapon-service';
@@ -31,7 +32,7 @@ describe('WeaponAssociationDialogComponent', () => {
       imports: [WeaponAssociationDialogComponent],
       providers: [
         { provide: HeroService, useValue: { getHeroes: () => of(heroes) } },
-        { provide: WeaponService, useValue: { associateHero } },
+        { provide: WeaponService, useValue: { associateHero, getWeapons: () => of([]) } },
         { provide: MessageService, useValue: { add: addMessage } },
       ],
     }).compileComponents();
@@ -70,6 +71,64 @@ describe('WeaponAssociationDialogComponent', () => {
     await fixture.whenStable();
 
     expect(associateHero).toHaveBeenCalledWith('weapon-a1', 'hero-b2');
+  });
+
+  it('should mark an invalid hero selection and explain the blocked association', () => {
+    const hero = {
+      ...heroes[1],
+      pv: 1,
+      degats: 1,
+      attaque: 1,
+      esquive: 1,
+    };
+    const weapon: WeaponInterface = {
+      id: 'weapon-a1',
+      name: 'Épée',
+      bonusPv: -1,
+      bonusDegats: 1,
+      bonusAttaque: 0,
+      bonusEsquive: 0,
+      equippedHeroIds: [],
+    };
+    fixture.componentInstance.heroes.set([hero]);
+    fixture.componentInstance.weapons.set([weapon]);
+    fixture.detectChanges();
+
+    const heroButton = fixture.nativeElement.querySelector(
+      '.association-hero',
+    ) as HTMLButtonElement;
+    heroButton.click();
+    fixture.detectChanges();
+
+    const confirmButton = fixture.nativeElement.querySelector(
+      '.association-confirm',
+    ) as HTMLButtonElement;
+    expect(heroButton.classList.contains('invalid-selection')).toBe(true);
+    expect(heroButton.getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Cette opération ferait passer PV sous 1 pour ce héros.',
+    );
+    expect(confirmButton.disabled).toBe(true);
+  });
+
+  it('should refuse an invalid association even if confirmation is called directly', async () => {
+    const hero = { ...heroes[1], pv: 1, degats: 1, attaque: 1, esquive: 1 };
+    const weapon: WeaponInterface = {
+      id: 'weapon-a1',
+      name: 'Épée',
+      bonusPv: -1,
+      bonusDegats: 1,
+      bonusAttaque: 0,
+      bonusEsquive: 0,
+      equippedHeroIds: [],
+    };
+    fixture.componentInstance.heroes.set([hero]);
+    fixture.componentInstance.weapons.set([weapon]);
+    fixture.componentInstance.selectHero(hero.id);
+
+    await fixture.componentInstance.confirmAssociation();
+
+    expect(associateHero).not.toHaveBeenCalled();
   });
 
   it('should hide heroes already equipped with the weapon', () => {

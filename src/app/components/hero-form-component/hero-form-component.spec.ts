@@ -12,6 +12,7 @@ import { BehaviorSubject, Observable, of } from 'rxjs';
 import { vi } from 'vitest';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
+import { InvalidHeroWeaponChangeError } from '../../data/hero-weapon-validation';
 import { HeroFormComponent } from './hero-form-component';
 
 describe('HeroFormComponent', () => {
@@ -216,6 +217,30 @@ describe('HeroFormComponent', () => {
     });
     expect(createHero).not.toHaveBeenCalled();
     expect(addMessage).toHaveBeenCalledWith('Le héros a été modifié avec succès.');
+  });
+
+  it('should explain why a hero update is blocked by its equipped weapons', async () => {
+    updateHero.mockRejectedValueOnce(new InvalidHeroWeaponChangeError(['pv']));
+    routeParams.next(convertToParamMap({ id: 'hero-a1' }));
+    await fixture.whenStable();
+
+    await component.saveHero();
+
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Cette opération ferait passer PV sous 1 pour ce héros.',
+    );
+    expect(
+      fixture.nativeElement.querySelector('#hero-pv').classList.contains('invalid-change-field'),
+    ).toBe(true);
+    expect(
+      fixture.nativeElement
+        .querySelector('#hero-degats')
+        .classList.contains('invalid-change-field'),
+    ).toBe(false);
+    expect(addMessage).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('should stop showing the loading state after the first Firestore snapshot', async () => {

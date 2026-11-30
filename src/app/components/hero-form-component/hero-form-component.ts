@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize, of, switchMap, tap } from 'rxjs';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
+import { HeroStatKey, InvalidHeroWeaponChangeError } from '../../data/hero-weapon-validation';
 import { StatIconComponent } from '../stat-icon-component/stat-icon-component';
 
 @Component({
@@ -33,6 +34,8 @@ export class HeroFormComponent {
   });
   isLoading = signal(false);
   isSaving = signal(false);
+  updateError = signal<string | null>(null);
+  updateErrorStats = signal<HeroStatKey[]>([]);
   heroModel = signal({ name: '', favori: false, pv: 10, degats: 10, attaque: 10, esquive: 10 });
   allocatedPoints = computed(() => {
     const { pv, degats, attaque, esquive } = this.heroModel();
@@ -129,6 +132,8 @@ export class HeroFormComponent {
     }
 
     this.isSaving.set(true);
+    this.updateError.set(null);
+    this.updateErrorStats.set([]);
     try {
       const hero = { name, favori: this.heroModel().favori, pv, degats, attaque, esquive };
       const id = this.heroId();
@@ -137,15 +142,25 @@ export class HeroFormComponent {
       } else {
         await this.heroService.createHero(hero);
       }
-    } catch {
-      this.messageService.add(
-        `Impossible de ${this.isEditing() ? 'modifier' : 'créer'} le héros. Vérifiez la connexion et les règles Firestore.`,
-      );
+    } catch (error) {
+      if (error instanceof InvalidHeroWeaponChangeError && this.isEditing()) {
+        this.updateError.set(error.message);
+        this.updateErrorStats.set(error.invalidStats);
+      } else {
+        this.messageService.add(
+          `Impossible de ${this.isEditing() ? 'modifier' : 'créer'} le héros. Vérifiez la connexion et les règles Firestore.`,
+        );
+      }
       this.isSaving.set(false);
       return;
     }
 
     this.messageService.add(`Le héros a été ${this.isEditing() ? 'modifié' : 'créé'} avec succès.`);
     await this.router.navigate(this.cancelRoute());
+  }
+
+  clearUpdateError(): void {
+    this.updateError.set(null);
+    this.updateErrorStats.set([]);
   }
 }

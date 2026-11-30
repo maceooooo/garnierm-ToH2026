@@ -29,6 +29,17 @@
   font: inherit;
 }
 
+.entity-form input.invalid-change-field {
+  border-color: #c62828;
+  box-shadow: 0 0 0 2px #c6282840;
+}
+
+.entity-form-error {
+  margin: 0;
+  color: #a11b1b;
+  font-size: 0.9rem;
+}
+
 .entity-form-favorite {
   display: flex;
   align-items: center;

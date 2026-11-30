@@ -16,11 +16,15 @@ export class HeroesComponent {
   private messageService = inject(MessageService);
 
   heroesModel = signal<HeroInterface[]>([]);
+  hasLoaded = signal(false);
 
   ngOnInit() {
     // L'abonnement répercute les instantanés de la collection dans le signal utilisé par le template.
     this.heroService.getHeroes().subscribe({
-      next: (heroes) => this.heroesModel.set(heroes),
+      next: (heroes) => {
+        this.heroesModel.set(heroes);
+        this.hasLoaded.set(true);
+      },
       error: () => this.messageService.add('Impossible de charger la liste des héros.'),
     });
   }

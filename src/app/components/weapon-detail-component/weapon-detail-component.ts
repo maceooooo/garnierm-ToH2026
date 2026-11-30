@@ -8,6 +8,7 @@ import { StatIconComponent } from '../stat-icon-component/stat-icon-component';
 import { MessageService } from '../../services/message-service';
 import { WeaponService } from '../../services/weapon-service';
 import { WeaponAssociationDialogComponent } from '../weapon-association-dialog/weapon-association-dialog';
+import { NavigationHistoryService } from '../../services/navigation-history-service';
 
 @Component({
   imports: [
@@ -26,6 +27,7 @@ export class WeaponDetailComponent implements OnInit {
   private weaponService = inject(WeaponService);
   private messageService = inject(MessageService);
   private router = inject(Router);
+  private navigationHistory = inject(NavigationHistoryService);
 
   weapon = signal<WeaponInterface | null>(null);
   isLoading = signal(true);
@@ -73,6 +75,10 @@ export class WeaponDetailComponent implements OnInit {
 
   closeAssociation(): void {
     this.isAssociationOpen.set(false);
+  }
+
+  goBack(): Promise<boolean> {
+    return this.navigationHistory.goBack('/weapons');
   }
 
   async deleteWeapon(weapon: WeaponInterface): Promise<void> {

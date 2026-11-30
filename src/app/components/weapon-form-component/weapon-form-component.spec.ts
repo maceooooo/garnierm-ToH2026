@@ -12,6 +12,7 @@ import { BehaviorSubject, Observable, of } from 'rxjs';
 import { vi } from 'vitest';
 import { WeaponService } from '../../services/weapon-service';
 import { MessageService } from '../../services/message-service';
+import { EquippedWeaponBonusChangeError } from '../../data/hero-weapon-validation';
 import { WeaponFormComponent } from './weapon-form-component';
 
 describe('WeaponFormComponent', () => {
@@ -21,8 +22,9 @@ describe('WeaponFormComponent', () => {
   let updateWeapon: ReturnType<typeof vi.fn>;
   let getWeapon: ReturnType<typeof vi.fn>;
   let addMessage: ReturnType<typeof vi.fn>;
-  let navigateByUrl: ReturnType<typeof vi.spyOn>;
+  let navigate: ReturnType<typeof vi.spyOn>;
   let routeParams: BehaviorSubject<ParamMap>;
+  let routeQueryParams: BehaviorSubject<ParamMap>;
 
   beforeEach(async () => {
     createWeapon = vi.fn().mockResolvedValue('weapon-new1');
@@ -35,22 +37,30 @@ describe('WeaponFormComponent', () => {
         bonusDegats: -2,
         bonusAttaque: 1,
         bonusEsquive: 1,
+        equippedHeroIds: [],
       }),
     );
     addMessage = vi.fn();
     routeParams = new BehaviorSubject(convertToParamMap({}));
+    routeQueryParams = new BehaviorSubject(convertToParamMap({}));
 
     await TestBed.configureTestingModule({
       imports: [WeaponFormComponent],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { paramMap: routeParams.asObservable() } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: routeParams.asObservable(),
+            queryParamMap: routeQueryParams.asObservable(),
+          },
+        },
         { provide: WeaponService, useValue: { createWeapon, updateWeapon, getWeapon } },
         { provide: MessageService, useValue: { add: addMessage } },
       ],
     }).compileComponents();
 
-    navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(WeaponFormComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -82,7 +92,7 @@ describe('WeaponFormComponent', () => {
       bonusAttaque: 1,
       bonusEsquive: 1,
     });
-    expect(navigateByUrl).toHaveBeenCalledWith('/weapons');
+    expect(navigate).toHaveBeenCalledWith(['/weapons']);
     expect(addMessage).toHaveBeenCalledWith('L’arme a été créée avec succès.');
   });
 
@@ -129,6 +139,77 @@ describe('WeaponFormComponent', () => {
       bonusEsquive: 1,
     });
     expect(createWeapon).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/weapons']);
+  });
+
+  it('should return to the weapon detail when editing was opened there', async () => {
+    routeParams.next(convertToParamMap({ id: 'weapon-a1' }));
+    routeQueryParams.next(convertToParamMap({ returnTo: 'detail' }));
+    await fixture.whenStable();
+
+    expect(component.cancelRoute()).toEqual(['/weapons', 'weapon-a1']);
+    fixture.detectChanges();
+
+    const cancelButton = fixture.debugElement
+      .query(By.css('.navigation-button'))
+      .injector.get(RouterLink);
+    expect(cancelButton.urlTree?.toString()).toBe('/weapons/weapon-a1');
+
+    component.weaponModel.update((weapon) => ({ ...weapon, name: 'Hache' }));
+    await component.saveWeapon();
+
+    expect(navigate).toHaveBeenCalledWith(['/weapons', 'weapon-a1']);
+  });
+
+  it('should explain that equipped weapons must be detached before changing bonuses', async () => {
+    updateWeapon.mockRejectedValueOnce(new EquippedWeaponBonusChangeError());
+    routeParams.next(convertToParamMap({ id: 'weapon-a1' }));
+    await fixture.whenStable();
+
+    await component.saveWeapon();
+
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Détachez cette arme de tous les héros avant de modifier ses bonus.',
+    );
+    const bonusInputs = fixture.nativeElement.querySelectorAll(
+      '.weapon-bonuses input[type="number"]',
+    ) as NodeListOf<HTMLInputElement>;
+    expect(Array.from(bonusInputs).every((input) => input.disabled)).toBe(true);
+    expect((fixture.nativeElement.querySelector('#weapon-name') as HTMLInputElement).disabled).toBe(
+      false,
+    );
+    expect(addMessage).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('should disable bonus fields for an equipped weapon while keeping the name editable', async () => {
+    getWeapon.mockReturnValueOnce(
+      of({
+        id: 'weapon-a1',
+        name: 'Épée',
+        bonusPv: 0,
+        bonusDegats: 0,
+        bonusAttaque: 0,
+        bonusEsquive: 0,
+        equippedHeroIds: ['hero-a1'],
+      }),
+    );
+    routeParams.next(convertToParamMap({ id: 'weapon-a1' }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const bonusInputs = fixture.nativeElement.querySelectorAll(
+      '.weapon-bonuses input[type="number"]',
+    ) as NodeListOf<HTMLInputElement>;
+    expect(Array.from(bonusInputs).every((input) => input.disabled)).toBe(true);
+    expect((fixture.nativeElement.querySelector('#weapon-name') as HTMLInputElement).disabled).toBe(
+      false,
+    );
+    expect(fixture.nativeElement.textContent).toContain(
+      'Détachez cette arme de tous les héros avant de modifier ses bonus.',
+    );
   });
 
   it('should expose validation boundaries and use one editable form for create and update', () => {
@@ -147,6 +228,14 @@ describe('WeaponFormComponent', () => {
     component.weaponModel.update((weapon) => ({ ...weapon, bonusPv: -6 }));
     fixture.detectChanges();
     expect(component.weaponForm.bonusPv().errors()[0]?.message).toContain('-5 et 5');
+  });
+
+  it('should use the weapon list for an unrecognized return destination', () => {
+    routeParams.next(convertToParamMap({ id: 'weapon-a1' }));
+    routeQueryParams.next(convertToParamMap({ returnTo: '/external' }));
+    fixture.detectChanges();
+
+    expect(component.cancelRoute()).toEqual(['/weapons']);
   });
 
   it('should reject bonuses outside the allowed range without calling the service', async () => {

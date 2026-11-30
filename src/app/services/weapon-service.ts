@@ -10,11 +10,19 @@ import {
   deleteDoc,
   doc,
   docSnapshots,
+  getDocs,
   orderBy,
   query,
-  updateDoc,
+  runTransaction,
+  where,
 } from '@angular/fire/firestore';
 import { Observable, map } from 'rxjs';
+import {
+  EquippedWeaponBonusChangeError,
+  InvalidHeroWeaponChangeError,
+  getStatsBelowOneAfterWeaponChange,
+} from '../data/hero-weapon-validation';
+import { HeroInterface } from '../data/heroInterface';
 import { WeaponInterface } from '../data/weapon-interface';
 import { MessageService } from './message-service';
 import { revealInitialList } from './progressive-list';
@@ -139,57 +147,71 @@ export class WeaponService {
   }
 
   /**
-   * Met à jour le nom et les bonus d'une arme sans changer son identifiant.
+   * Met à jour une arme ; ses bonus restent verrouillés tant qu'elle est équipée.
    *
    * @param weapon Arme contenant son identifiant et les valeurs à enregistrer.
-   * @returns Une promesse rejetée si les valeurs sont invalides ou si Firestore refuse la mise à jour.
+   * @returns Une promesse rejetée si les valeurs sont invalides, si l'arme équipée change de bonus ou si Firestore refuse l'opération.
    */
   updateWeapon(weapon: Omit<WeaponInterface, 'equippedHeroIds'>): Promise<void> {
     if (!weapon.name.trim() || !this.hasValidBonuses(weapon)) {
       return Promise.reject(new Error('Le nom et les bonus de l’arme doivent être valides.'));
     }
 
-    return updateDoc(doc(this.firestore, 'armes', weapon.id), {
-      name: weapon.name.trim(),
-      bonusPv: weapon.bonusPv,
-      bonusDegats: weapon.bonusDegats,
-      bonusAttaque: weapon.bonusAttaque,
-      bonusEsquive: weapon.bonusEsquive,
+    const weaponDocument = doc(this.firestore, 'armes', weapon.id);
+    return runTransaction(this.firestore, async (transaction) => {
+      const currentSnapshot = await transaction.get(weaponDocument);
+      if (!currentSnapshot.exists()) {
+        throw new Error('L’arme à modifier est introuvable.');
+      }
+
+      const currentWeapon = mapWeaponDocument(currentSnapshot);
+      const bonusesChanged =
+        currentWeapon.bonusPv !== weapon.bonusPv ||
+        currentWeapon.bonusDegats !== weapon.bonusDegats ||
+        currentWeapon.bonusAttaque !== weapon.bonusAttaque ||
+        currentWeapon.bonusEsquive !== weapon.bonusEsquive;
+      if (bonusesChanged && currentWeapon.equippedHeroIds.length > 0) {
+        throw new EquippedWeaponBonusChangeError();
+      }
+
+      transaction.update(weaponDocument, {
+        name: weapon.name.trim(),
+        bonusPv: weapon.bonusPv,
+        bonusDegats: weapon.bonusDegats,
+        bonusAttaque: weapon.bonusAttaque,
+        bonusEsquive: weapon.bonusEsquive,
+      });
     });
   }
 
   /**
-   * Associe une arme à un héros sans dupliquer l'identifiant en cas de requêtes concurrentes.
+   * Associe une arme si ses bonus laissent chaque statistique effective du héros au moins à 1.
    *
    * @param weaponId Identifiant Firestore de l'arme.
    * @param heroId Identifiant Firestore du héros équipé.
-   * @returns Une promesse rejetée si Firestore refuse la mise à jour.
+   * @returns Une promesse rejetée si l'association invalide les statistiques ou si Firestore refuse l'opération.
    */
   associateHero(weaponId: string, heroId: string): Promise<void> {
     if (!weaponId || !heroId) {
       return Promise.reject(new Error('Les identifiants de l’arme et du héros sont obligatoires.'));
     }
 
-    return updateDoc(doc(this.firestore, 'armes', weaponId), {
-      equippedHeroIds: arrayUnion(heroId),
-    });
+    return this.updateHeroWeaponAssociation(weaponId, heroId, true);
   }
 
   /**
-   * Détache un héros d'une arme sans modifier les autres associations.
+   * Détache un héros si les autres armes équipées laissent chaque statistique au moins à 1.
    *
    * @param weaponId Identifiant Firestore de l'arme.
    * @param heroId Identifiant Firestore du héros à détacher.
-   * @returns Une promesse rejetée si Firestore refuse la mise à jour.
+   * @returns Une promesse rejetée si la dissociation invalide les statistiques ou si Firestore refuse l'opération.
    */
   disassociateHero(weaponId: string, heroId: string): Promise<void> {
     if (!weaponId || !heroId) {
       return Promise.reject(new Error('Les identifiants de l’arme et du héros sont obligatoires.'));
     }
 
-    return updateDoc(doc(this.firestore, 'armes', weaponId), {
-      equippedHeroIds: arrayRemove(heroId),
-    });
+    return this.updateHeroWeaponAssociation(weaponId, heroId, false);
   }
 
   /**
@@ -207,6 +229,86 @@ export class WeaponService {
   ): boolean {
     return isValidWeaponBonuses(weapon);
   }
+
+  private async updateHeroWeaponAssociation(
+    weaponId: string,
+    heroId: string,
+    shouldEquip: boolean,
+  ): Promise<void> {
+    const weaponsCollection = collection(this.firestore, 'armes');
+    const equippedWeaponsQuery = query(
+      weaponsCollection,
+      where('equippedHeroIds', 'array-contains', heroId),
+    );
+    const heroDocument = doc(this.firestore, 'heroes', heroId);
+    const targetWeaponDocument = doc(this.firestore, 'armes', weaponId);
+
+    return runTransaction(this.firestore, async (transaction) => {
+      const heroSnapshot = await transaction.get(heroDocument);
+
+      if (!heroSnapshot.exists()) {
+        throw new Error('Le héros à modifier est introuvable.');
+      }
+
+      const hero = mapHeroForEquipment(heroSnapshot);
+      const equippedWeaponDocuments = await getDocs(equippedWeaponsQuery);
+      const equippedWeaponSnapshots = await Promise.all(
+        equippedWeaponDocuments.docs.map((document) => transaction.get(document.ref)),
+      );
+      let weapons = equippedWeaponSnapshots
+        .filter((snapshot) => snapshot.exists())
+        .map(mapWeaponDocument);
+      let targetWeapon = weapons.find((weapon) => weapon.id === weaponId);
+      if (!targetWeapon) {
+        const targetSnapshot = await transaction.get(targetWeaponDocument);
+        targetWeapon = targetSnapshot.exists() ? mapWeaponDocument(targetSnapshot) : undefined;
+        if (targetWeapon) {
+          weapons = [...weapons, targetWeapon];
+        }
+      }
+
+      if (!targetWeapon) {
+        throw new Error('L’arme à modifier est introuvable.');
+      }
+
+      const isCurrentlyEquipped = targetWeapon.equippedHeroIds.includes(heroId);
+      if (isCurrentlyEquipped === shouldEquip) {
+        return;
+      }
+
+      const invalidStats = getStatsBelowOneAfterWeaponChange(hero, weapons, weaponId, shouldEquip);
+      if (invalidStats.length > 0) {
+        throw new InvalidHeroWeaponChangeError(invalidStats);
+      }
+
+      transaction.update(targetWeaponDocument, {
+        equippedHeroIds: shouldEquip ? arrayUnion(heroId) : arrayRemove(heroId),
+      });
+    });
+  }
+}
+
+function mapHeroForEquipment(document: DocumentSnapshot): HeroInterface {
+  const data = document.data();
+  const stats = [data?.['pv'], data?.['degats'], data?.['attaque'], data?.['esquive']];
+  if (
+    !data ||
+    typeof data['name'] !== 'string' ||
+    !stats.every((stat) => typeof stat === 'number' && Number.isInteger(stat) && stat >= 1) ||
+    stats.reduce((total, stat) => total + (typeof stat === 'number' ? stat : 0), 0) > 40
+  ) {
+    throw new Error(`Le document héros "${document.id}" ne respecte pas le format attendu.`);
+  }
+
+  return {
+    id: document.id,
+    name: data['name'],
+    favori: typeof data['favori'] === 'boolean' ? data['favori'] : false,
+    pv: data['pv'],
+    degats: data['degats'],
+    attaque: data['attaque'],
+    esquive: data['esquive'],
+  };
 }
 
 function isValidWeaponBonuses(

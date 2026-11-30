@@ -41,6 +41,42 @@
   background: #dce8f8;
 }
 
+.entity-back-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 24px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #eaf1fc;
+  color: #2457a6;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.entity-back-arrow {
+  display: block;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.entity-back-action:hover {
+  background: #dce8f8;
+}
+
+.entity-back-action:focus-visible {
+  outline: 3px solid #82a9e8;
+  outline-offset: 2px;
+}
+
 .entity-delete-action {
   background: #fff0f0;
   color: #a33a3a;
@@ -190,6 +226,17 @@
 
 .detach-weapon-button:hover {
   background: #ffe0e0;
+}
+
+.detach-weapon-button.detach-weapon-invalid,
+.detach-weapon-button.detach-weapon-invalid:hover {
+  outline: 2px solid #c62828;
+  outline-offset: 1px;
+}
+
+.detach-weapon-error {
+  color: #a11b1b;
+  font-size: 0.875rem;
 }
 
 .detach-weapon-button:focus-visible {

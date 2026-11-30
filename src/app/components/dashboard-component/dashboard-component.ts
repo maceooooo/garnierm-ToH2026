@@ -16,11 +16,15 @@ export class DashboardComponent {
   private messageService = inject(MessageService);
 
   heroesModel = signal<HeroInterface[]>([]);
+  hasLoaded = signal(false);
 
   ngOnInit() {
     // Firestore filtre les favoris; le plafond limite le nombre de cartes sur le tableau de bord.
     this.heroService.getHeroes(4, true).subscribe({
-      next: (heroes) => this.heroesModel.set(heroes),
+      next: (heroes) => {
+        this.heroesModel.set(heroes);
+        this.hasLoaded.set(true);
+      },
       error: () => this.messageService.add('Impossible de charger les héros du tableau de bord.'),
     });
   }

@@ -2,6 +2,11 @@ import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, switchMap } from 'rxjs';
+import {
+  InvalidHeroWeaponChangeError,
+  getStatsBelowOneAfterWeaponChange,
+  getWeaponChangeErrorMessage,
+} from '../../data/hero-weapon-validation';
 import { HeroInterface } from '../../data/heroInterface';
 import { DeleteConfirmationComponent } from '../delete-confirmation-component/delete-confirmation-component';
 import { StatIconComponent } from '../stat-icon-component/stat-icon-component';
@@ -9,6 +14,7 @@ import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
 import { WeaponInterface } from '../../data/weapon-interface';
 import { WeaponService } from '../../services/weapon-service';
+import { NavigationHistoryService } from '../../services/navigation-history-service';
 
 @Component({
   imports: [RouterLink, StatIconComponent, DeleteConfirmationComponent],
@@ -23,11 +29,13 @@ export class HeroDetailComponent implements OnInit {
   private weaponService = inject(WeaponService);
   private messageService = inject(MessageService);
   private router = inject(Router);
+  private navigationHistory = inject(NavigationHistoryService);
 
   isDeleting = signal(false);
   isDeleteConfirmationOpen = signal(false);
   isDetachingWeapon = signal(false);
   weaponToDetach = signal<WeaponInterface | null>(null);
+  detachErrors = signal<Record<string, string>>({});
   isLoading = signal(true);
   weapons = signal<WeaponInterface[]>([]);
   weaponLoadError = signal(false);
@@ -78,6 +86,10 @@ export class HeroDetailComponent implements OnInit {
       total: base + totalBonus,
       breakdown: breakdown ? `${base} ${breakdown}` : `${base}`,
     };
+  }
+
+  goBack(): Promise<boolean> {
+    return this.navigationHistory.goBack('/heroes');
   }
 
   ngOnInit(): void {
@@ -132,8 +144,37 @@ export class HeroDetailComponent implements OnInit {
 
   openDetachConfirmation(weapon: WeaponInterface): void {
     if (!this.isDetachingWeapon()) {
+      const hero = this.hero();
+      if (hero) {
+        const invalidStats = getStatsBelowOneAfterWeaponChange(
+          hero,
+          this.weapons(),
+          weapon.id,
+          false,
+        );
+        if (invalidStats.length > 0) {
+          this.detachErrors.update((errors) => ({
+            ...errors,
+            [weapon.id]: getWeaponChangeErrorMessage(invalidStats),
+          }));
+          return;
+        }
+      }
+      this.clearDetachError(weapon.id);
       this.weaponToDetach.set(weapon);
     }
+  }
+
+  clearDetachError(weaponId: string): void {
+    this.detachErrors.update((errors) => {
+      if (!(weaponId in errors)) {
+        return errors;
+      }
+
+      const updatedErrors = { ...errors };
+      delete updatedErrors[weaponId];
+      return updatedErrors;
+    });
   }
 
   closeDetachConfirmation(): void {
@@ -150,15 +191,20 @@ export class HeroDetailComponent implements OnInit {
     this.isDetachingWeapon.set(true);
     try {
       await this.weaponService.disassociateHero(weapon.id, hero.id);
-    } catch {
+    } catch (error) {
       this.isDetachingWeapon.set(false);
-      this.messageService.add(
-        'Impossible de détacher l’arme. Vérifiez la connexion et les règles Firestore.',
-      );
+      if (error instanceof InvalidHeroWeaponChangeError) {
+        this.detachErrors.update((errors) => ({ ...errors, [weapon.id]: error.message }));
+      } else {
+        this.messageService.add(
+          'Impossible de détacher l’arme. Vérifiez la connexion et les règles Firestore.',
+        );
+      }
       return;
     }
 
     this.isDetachingWeapon.set(false);
+    this.clearDetachError(weapon.id);
     this.weaponToDetach.set(null);
     this.messageService.add(`L’arme « ${weapon.name} » a été détachée de ${hero.name}.`);
   }
