@@ -46,6 +46,43 @@
       <p><app-stat-icon kind="esquive" /> Bonus d’esquive : {{ selectedWeapon.bonusEsquive }}</p>
     </section>
   </div>
+  <section class="equipped-heroes" aria-labelledby="equipped-heroes-title">
+    <h3 id="equipped-heroes-title">Héros équipés</h3>
+    @if (!hasLoadedHeroes() && !heroLoadError()) {
+      <p role="status">Chargement des héros équipés…</p>
+    } @else if (heroLoadError()) {
+      <p role="alert">Impossible d’afficher les héros équipés.</p>
+    } @else if (equippedHeroes().length > 0) {
+      @if (weaponLoadError()) {
+        <p role="alert">Les statistiques ne peuvent pas être vérifiées pour une dissociation.</p>
+      }
+      <ul class="equipped-hero-list">
+        @for (hero of equippedHeroes(); track hero.id) {
+          <li>
+            <a class="equipped-hero-link" [routerLink]="['/detail', hero.id]">
+              {{ hero.name }}
+            </a>
+            <button
+              type="button"
+              class="detach-weapon-button"
+              [class.detach-weapon-invalid]="detachErrors()[hero.id]"
+              [attr.aria-label]="'Dissocier ' + hero.name + ' de ' + selectedWeapon.name"
+              [attr.aria-invalid]="detachErrors()[hero.id] ? 'true' : null"
+              title="Dissocier le héros"
+              (click)="openDetachConfirmation(hero)"
+            >
+              ×
+            </button>
+            @if (detachErrors()[hero.id]; as error) {
+              <span class="detach-weapon-error" role="alert">{{ error }}</span>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="no-equipped-heroes">Aucun héros équipé.</p>
+    }
+  </section>
   @if (isDeleteConfirmationOpen()) {
     <app-delete-confirmation
       [itemName]="selectedWeapon.name"
@@ -78,3 +115,20 @@
   </svg>
   <span>Retour</span>
 </button>
+
+@if (heroToDetach(); as selectedHero) {
+  @if (weapon(); as selectedWeapon) {
+    <app-delete-confirmation
+      [itemName]="selectedHero.name"
+      [dialogTitle]="'Dissocier le héros ?'"
+      [description]="
+        '« ' + selectedHero.name + ' » ne sera plus équipé de « ' + selectedWeapon.name + ' ».'
+      "
+      [confirmLabel]="'Dissocier'"
+      [progressLabel]="'Dissociation…'"
+      [isDeleting]="isDetachingHero()"
+      (cancel)="closeDetachConfirmation()"
+      (confirm)="detachHero(selectedHero)"
+    />
+  }
+}

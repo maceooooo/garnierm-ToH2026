@@ -166,17 +166,20 @@
   outline-offset: 3px;
 }
 
-.equipped-weapons {
+.equipped-weapons,
+.equipped-heroes {
   max-width: 720px;
   margin: 24px 0;
 }
 
-.equipped-weapons h3 {
+.equipped-weapons h3,
+.equipped-heroes h3 {
   margin: 0 0 10px;
   color: var(--color-primary-dark);
 }
 
-.equipped-weapon-list {
+.equipped-weapon-list,
+.equipped-hero-list {
   display: grid;
   gap: 8px;
   margin: 0;
@@ -184,14 +187,16 @@
   list-style: none;
 }
 
-.equipped-weapon-list li {
+.equipped-weapon-list li,
+.equipped-hero-list li {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 
-.equipped-weapon-link {
+.equipped-weapon-link,
+.equipped-hero-link {
   display: flex;
   align-items: center;
   justify-self: start;
@@ -244,17 +249,24 @@
   outline-offset: 2px;
 }
 
-.equipped-weapon-link:hover {
+.equipped-weapon-link:hover,
+.equipped-hero-link:hover {
   border-color: #9cb8e2;
   background: #f7faff;
 }
 
-.equipped-weapon-link:focus-visible {
+.equipped-weapon-link:focus-visible,
+.equipped-hero-link:focus-visible {
   outline: 3px solid #82a9e8;
   outline-offset: 2px;
 }
 
 .no-equipped-weapons {
+  margin: 0;
+  color: #526174;
+}
+
+.no-equipped-heroes {
   margin: 0;
   color: #526174;
 }
