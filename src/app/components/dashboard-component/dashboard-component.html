@@ -21,7 +21,9 @@
               @if (hasWeaponsLoaded()) {
                 <app-hero-stats-summary [hero]="hero" [weapons]="weapons()" />
               }
-              <span class="hero-favorite" aria-label="Favori" title="Favori">★</span>
+              <span class="hero-favorite-slot">
+                <span class="hero-favorite" aria-label="Favori" title="Favori">★</span>
+              </span>
             </span>
           </a>
           <a

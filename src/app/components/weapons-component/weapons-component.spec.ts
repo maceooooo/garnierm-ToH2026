@@ -67,9 +67,17 @@ describe('WeaponsComponent', () => {
     ) as HTMLAnchorElement;
 
     expect(viewLink.textContent).toContain('Épée');
+    expect(
+      Array.from(
+        fixture.nativeElement.querySelectorAll('.weapon-list-stat') as NodeListOf<HTMLElement>,
+        (stat) => stat.textContent?.trim(),
+      ),
+    ).toEqual(['0', '+2', '-1', '-1']);
+    expect(fixture.nativeElement.querySelectorAll('app-stat-icon svg')).toHaveLength(4);
     expect(list).not.toBeNull();
     expect(viewLink.classList.contains('entity-view-link')).toBe(true);
     expect(editLink.classList.contains('entity-edit-link')).toBe(true);
+    expect(getComputedStyle(list.querySelector('li') as HTMLElement).columnGap).toBe('16px');
     expect(fixture.nativeElement.querySelector('.hero-favorite')).toBeNull();
     expect(viewLink.getAttribute('href')).toBe('/weapons/weapon-a1');
     expect(editLink.getAttribute('href')).toBe('/weapons/weapon-a1/edit');

@@ -66,7 +66,8 @@ describe('DashboardComponent', () => {
     const heroInfo = fixture.nativeElement.querySelector('.hero-list-info') as HTMLElement;
     expect(heroInfo.children[0].classList.contains('hero-list-heading')).toBe(true);
     expect(heroInfo.children[1].tagName.toLowerCase()).toBe('app-hero-stats-summary');
-    expect(heroInfo.children[2].classList.contains('hero-favorite')).toBe(true);
+    expect(heroInfo.children[2].classList.contains('hero-favorite-slot')).toBe(true);
+    expect(heroInfo.children[2].querySelector('.hero-favorite')?.textContent).toContain('★');
   });
 
   it('should request only favorites for the dashboard', () => {

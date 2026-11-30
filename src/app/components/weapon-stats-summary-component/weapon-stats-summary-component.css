@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.weapon-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 8px 12px;
+  justify-content: end;
+}
+
+.weapon-list-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #243247;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.weapon-stats-summary app-stat-icon {
+  width: 20px;
+  height: 20px;
+  flex-basis: 20px;
+}

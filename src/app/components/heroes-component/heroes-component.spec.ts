@@ -55,6 +55,7 @@ describe('HeroesComponent', () => {
     const heroLink = fixture.nativeElement.querySelector('.heroes a') as HTMLAnchorElement;
     const editLink = fixture.nativeElement.querySelector('.hero-edit-link') as HTMLAnchorElement;
     const favorite = heroLink.querySelector('.hero-favorite') as HTMLElement;
+    const favoriteSlot = heroLink.querySelector('.hero-favorite-slot') as HTMLElement;
     expect(list).not.toBeNull();
     expect(heroLink.classList.contains('entity-view-link')).toBe(true);
     expect(editLink.classList.contains('entity-edit-link')).toBe(true);
@@ -68,8 +69,38 @@ describe('HeroesComponent', () => {
     const heroInfo = fixture.nativeElement.querySelector('.hero-list-info') as HTMLElement;
     expect(heroInfo.children[0].classList.contains('hero-list-heading')).toBe(true);
     expect(heroInfo.children[1].tagName.toLowerCase()).toBe('app-hero-stats-summary');
-    expect(heroInfo.children[2].classList.contains('hero-favorite')).toBe(true);
+    expect(heroInfo.children[2].classList.contains('hero-favorite-slot')).toBe(true);
+    expect(favoriteSlot.getAttribute('aria-label')).toBeNull();
     expect(getWeapons).toHaveBeenCalledWith(false);
+  });
+
+  it('should reserve the same favorite column for heroes with and without a favorite star', () => {
+    component.heroesModel.set([
+      hero,
+      {
+        ...hero,
+        id: 'hero-b2',
+        name: 'Hero B',
+        favori: false,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const heroInfos = fixture.nativeElement.querySelectorAll(
+      '.hero-list-info',
+    ) as NodeListOf<HTMLElement>;
+    const favoriteSlots = fixture.nativeElement.querySelectorAll(
+      '.hero-favorite-slot',
+    ) as NodeListOf<HTMLElement>;
+
+    expect(heroInfos).toHaveLength(2);
+    expect(favoriteSlots).toHaveLength(2);
+    Array.from(heroInfos).forEach((heroInfo, index) => {
+      expect(heroInfo.children[1].tagName.toLowerCase()).toBe('app-hero-stats-summary');
+      expect(heroInfo.children[2]).toBe(favoriteSlots[index]);
+    });
+    expect(favoriteSlots[0].querySelector('.hero-favorite')).not.toBeNull();
+    expect(favoriteSlots[1].querySelector('.hero-favorite')).toBeNull();
   });
 
   it('should replace the list with an empty state after a successful empty response', () => {

@@ -5,9 +5,10 @@ import { WeaponInterface } from '../../data/weapon-interface';
 import { MessageService } from '../../services/message-service';
 import { InvalidWeaponDocumentError, WeaponService } from '../../services/weapon-service';
 import { WeaponAssociationDialogComponent } from '../weapon-association-dialog/weapon-association-dialog';
+import { WeaponStatsSummaryComponent } from '../weapon-stats-summary-component/weapon-stats-summary-component';
 
 @Component({
-  imports: [RouterLink, WeaponAssociationDialogComponent],
+  imports: [RouterLink, WeaponAssociationDialogComponent, WeaponStatsSummaryComponent],
   selector: 'app-weapons-component',
   styleUrl: './weapons-component.css',
   templateUrl: './weapons-component.html',

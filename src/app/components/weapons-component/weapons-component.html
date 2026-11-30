@@ -17,6 +17,7 @@
         <li>
           <a class="entity-view-link weapon-view-link" [routerLink]="['/weapons', weapon.id]">
             <span class="weapon-name">{{ weapon.name }}</span>
+            <app-weapon-stats-summary [weapon]="weapon" />
           </a>
           <a
             class="entity-edit-link weapon-edit-link"

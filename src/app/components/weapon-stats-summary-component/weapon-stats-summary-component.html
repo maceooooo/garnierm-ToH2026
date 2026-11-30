@@ -1,0 +1,30 @@
+<div class="weapon-stats-summary" role="group" aria-label="Bonus de l’arme">
+  <span
+    class="weapon-list-stat"
+    [attr.aria-label]="'Bonus points de vie : ' + formatBonus(weapon().bonusPv)"
+  >
+    <app-stat-icon kind="pv" />
+    <span>{{ formatBonus(weapon().bonusPv) }}</span>
+  </span>
+  <span
+    class="weapon-list-stat"
+    [attr.aria-label]="'Bonus dégâts : ' + formatBonus(weapon().bonusDegats)"
+  >
+    <app-stat-icon kind="degats" />
+    <span>{{ formatBonus(weapon().bonusDegats) }}</span>
+  </span>
+  <span
+    class="weapon-list-stat"
+    [attr.aria-label]="'Bonus attaque : ' + formatBonus(weapon().bonusAttaque)"
+  >
+    <app-stat-icon kind="attaque" />
+    <span>{{ formatBonus(weapon().bonusAttaque) }}</span>
+  </span>
+  <span
+    class="weapon-list-stat"
+    [attr.aria-label]="'Bonus esquive : ' + formatBonus(weapon().bonusEsquive)"
+  >
+    <app-stat-icon kind="esquive" />
+    <span>{{ formatBonus(weapon().bonusEsquive) }}</span>
+  </span>
+</div>
