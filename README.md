@@ -58,3 +58,23 @@ npm run build
 ```
 
 Les fichiers de build sont générés dans `dist/`.
+
+## Déploiement manuel sur le serveur de l’IUT
+
+Depuis la branche `projet`, avec un arbre de travail propre et connecté au réseau de l’IUT ou au VPN, lancez :
+
+```bash
+npm run deploy:iut
+```
+
+Le script construit l’application avec le bon `base-href`, crée le dossier distant s’il n’existe pas, transfère le contenu de `browser/` avec `rsync`, puis ouvre une session SSH interactive dans `public_html/r5real05`. Dans cette session, exécutez `setup-public-html`, puis `exit`. Le mot de passe SSH est demandé par le terminal et n’est pas stocké dans le projet. Le script refuse les branches autres que `projet` et les modifications locales non commitées. Utilisez `git pushdeploy` pour pousser les commits avant de lancer le déploiement.
+
+Le login par défaut est `garnierm`. Pour le remplacer ponctuellement, définissez `IUT_LOGIN` avant la commande, par exemple `IUT_LOGIN=monlogin npm run deploy:iut`.
+
+Un alias Git global distinct de `pushall` peut pousser sur GitHub et GitLab, puis déployer uniquement si les deux pushes réussissent :
+
+```bash
+git config --global alias.pushdeploy '!git pushall && npm run deploy:iut'
+```
+
+Après configuration, lancez `git pushdeploy` depuis la branche `projet`. Le déploiement s’exécute sur votre ordinateur ; celui-ci doit donc pouvoir joindre le serveur SSH de transit. Les fichiers sont copiés sans suppression des autres fichiers présents dans le dossier distant.
