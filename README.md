@@ -67,7 +67,7 @@ Depuis la branche `projet`, avec un arbre de travail propre et connecté au rés
 npm run deploy:iut
 ```
 
-Le script construit l’application avec le bon `base-href`, crée le dossier distant s’il n’existe pas, transfère le contenu de `browser/` avec `rsync`, puis ouvre une session SSH interactive dans `public_html/r5real05`. Dans cette session, exécutez `setup-public-html`, puis `exit`. Le mot de passe SSH est demandé par le terminal et n’est pas stocké dans le projet. Le script refuse les branches autres que `projet` et les modifications locales non commitées. Utilisez `git pushdeploy` pour pousser les commits avant de lancer le déploiement.
+Le script construit l’application avec le bon `base-href`, crée le dossier distant s’il n’existe pas, transfère le contenu de `browser/` avec `rsync`, puis exécute automatiquement `setup-public-html` dans un shell de connexion SSH avec terminal. L’authentification par clé SSH évite de saisir le mot de passe IUT à chaque connexion ; le script ne stocke aucun secret. Il refuse les branches autres que `projet` et les modifications locales non commitées. Utilisez `git pushdeploy` pour pousser les commits avant de lancer le déploiement.
 
 Le login par défaut est `garnierm`. Pour le remplacer ponctuellement, définissez `IUT_LOGIN` avant la commande, par exemple `IUT_LOGIN=monlogin npm run deploy:iut`.
 

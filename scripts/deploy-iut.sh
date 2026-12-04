@@ -37,10 +37,8 @@ ssh "${iut_login}@${transit_host}" "mkdir -p '${remote_path}'"
 rsync -avz dist/garnierm-ToH2026/browser/ \
   "${iut_login}@${transit_host}:${remote_path}/"
 
-printf '\nLes fichiers ont été copiés. Dans la session SSH qui va s’ouvrir, exécute :\n'
-printf '  setup-public-html\n'
-printf 'Puis saisis « exit » pour terminer le déploiement.\n\n'
+printf '\nApplication des permissions Apache avec setup-public-html...\n'
 ssh -t "${iut_login}@${transit_host}" \
-  "cd '${remote_path}' && exec bash -l"
+  "bash -lc 'cd \"${remote_path}\" && setup-public-html'"
 
 printf '\nDéploiement terminé : http://iut2-dg-www-etu.u-ga.fr/~%s/r5real05/\n' "$iut_login"
