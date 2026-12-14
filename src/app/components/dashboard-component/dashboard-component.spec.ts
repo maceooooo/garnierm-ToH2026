@@ -115,6 +115,26 @@ describe('DashboardComponent', () => {
     expect(getDisplayedHeroNames()).toEqual(['Archer', 'Berserk', 'Wizard']);
   });
 
+  it('should search favorite heroes by name in the always-visible field', () => {
+    component.heroesModel.set([
+      { ...hero, id: 'hero-a1', name: 'Archer' },
+      { ...hero, id: 'hero-b2', name: 'Berserker' },
+    ]);
+    fixture.detectChanges();
+
+    const searchInput = fixture.nativeElement.querySelector(
+      '#dashboard-list-search',
+    ) as HTMLInputElement;
+    expect(searchInput).not.toBeNull();
+    searchInput.value = 'bers';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.hero-view-link')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.hero-view-link')?.textContent).toContain(
+      'Berserker',
+    );
+  });
+
   it('should disable stat sorting until weapon bonuses have loaded', () => {
     const weapons = new Subject<WeaponInterface[]>();
     getWeapons.mockReturnValueOnce(weapons);

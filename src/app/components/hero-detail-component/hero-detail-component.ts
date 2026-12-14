@@ -11,6 +11,7 @@ import {
 import { HeroInterface } from '../../data/heroInterface';
 import { DeleteConfirmationComponent } from '../delete-confirmation-component/delete-confirmation-component';
 import { StatIconComponent } from '../stat-icon-component/stat-icon-component';
+import { WeaponStatsSummaryComponent } from '../weapon-stats-summary-component/weapon-stats-summary-component';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
 import { WeaponInterface } from '../../data/weapon-interface';
@@ -19,7 +20,12 @@ import { NavigationHistoryService } from '../../services/navigation-history-serv
 import { WeaponAssociationLimitError } from '../../data/hero-weapon-validation';
 
 @Component({
-  imports: [RouterLink, StatIconComponent, DeleteConfirmationComponent],
+  imports: [
+    RouterLink,
+    StatIconComponent,
+    DeleteConfirmationComponent,
+    WeaponStatsSummaryComponent,
+  ],
   selector: 'app-hero-detail-component',
   styleUrl: '../shared/entity-detail.css',
   templateUrl: './hero-detail-component.html',

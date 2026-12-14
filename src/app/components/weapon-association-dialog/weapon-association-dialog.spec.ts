@@ -55,6 +55,10 @@ describe('WeaponAssociationDialogComponent', () => {
     ) as NodeListOf<HTMLButtonElement>;
     expect(heroButtons).toHaveLength(1);
     expect(heroButtons[0].textContent).toContain('Berserker');
+    expect(
+      getComputedStyle(heroButtons[0].querySelector('.association-hero-name') as HTMLElement)
+        .overflowWrap,
+    ).toBe('anywhere');
     heroButtons[0].click();
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('.association-confirm') as HTMLButtonElement).click();

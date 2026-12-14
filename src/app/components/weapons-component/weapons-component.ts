@@ -37,17 +37,21 @@ export class WeaponsComponent {
   );
   sortAscending = signal(true);
   sortMenuOpen = signal(false);
+  searchTerm = signal('');
   sortedWeapons = computed(() => {
     const sortKey = this.sortKey();
     const direction = this.sortAscending() ? 1 : -1;
+    const search = this.searchTerm().trim().toLocaleLowerCase('fr');
 
-    return [...this.weapons()].sort((first, second) => {
-      const comparison =
-        sortKey === 'name'
-          ? first.name.localeCompare(second.name, 'fr', { sensitivity: 'base' })
-          : first[sortKey] - second[sortKey];
-      return direction * comparison || first.id.localeCompare(second.id);
-    });
+    return this.weapons()
+      .filter((weapon) => weapon.name.toLocaleLowerCase('fr').includes(search))
+      .sort((first, second) => {
+        const comparison =
+          sortKey === 'name'
+            ? first.name.localeCompare(second.name, 'fr', { sensitivity: 'base' })
+            : first[sortKey] - second[sortKey];
+        return direction * comparison || first.id.localeCompare(second.id);
+      });
   });
 
   setSort(key: WeaponSortKey): void {
@@ -61,6 +65,16 @@ export class WeaponsComponent {
 
   toggleSortDirection(): void {
     this.sortAscending.update((ascending) => !ascending);
+  }
+
+  setSearchTerm(value: string): void {
+    this.searchTerm.set(value);
+  }
+
+  updateSearchTerm(event: Event): void {
+    if (event.target instanceof HTMLInputElement) {
+      this.setSearchTerm(event.target.value);
+    }
   }
 
   openAssociation(weapon: WeaponInterface): void {

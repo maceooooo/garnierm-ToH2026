@@ -42,11 +42,15 @@ export class HeroesComponent {
   );
   sortAscending = signal(true);
   sortMenuOpen = signal(false);
+  searchTerm = signal('');
   canSortByStats = computed(() => this.hasWeaponsLoaded() && !this.weaponLoadError());
   sortedHeroes = computed(() => {
     const sortKey = this.sortKey();
     const direction = this.sortAscending() ? 1 : -1;
-    const heroes = [...this.heroesModel()];
+    const search = this.searchTerm().trim().toLocaleLowerCase('fr');
+    const heroes = this.heroesModel().filter((hero) =>
+      hero.name.toLocaleLowerCase('fr').includes(search),
+    );
 
     if (sortKey === 'name') {
       return heroes.sort(
@@ -84,6 +88,16 @@ export class HeroesComponent {
 
   toggleSortDirection(): void {
     this.sortAscending.update((ascending) => !ascending);
+  }
+
+  setSearchTerm(value: string): void {
+    this.searchTerm.set(value);
+  }
+
+  updateSearchTerm(event: Event): void {
+    if (event.target instanceof HTMLInputElement) {
+      this.setSearchTerm(event.target.value);
+    }
   }
 
   ngOnInit() {

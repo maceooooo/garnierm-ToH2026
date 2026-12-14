@@ -1,4 +1,9 @@
-<div class="weapon-stats-summary" role="group" aria-label="Bonus de l’arme">
+<div
+  class="weapon-stats-summary"
+  [class.weapon-stats-summary-inline]="inline()"
+  role="group"
+  aria-label="Bonus de l’arme"
+>
   <span
     class="weapon-list-stat"
     [attr.aria-label]="'Bonus points de vie : ' + formatBonus(weapon().bonusPv)"

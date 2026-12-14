@@ -52,7 +52,9 @@
 .picker-weapon {
   display: flex;
   width: 100%;
+  min-width: 0;
   justify-content: space-between;
+  gap: 12px;
   padding: 10px 12px;
   border: 1px solid #d7e0ec;
   border-radius: 8px;
@@ -61,6 +63,11 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.picker-weapon-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .picker-weapon:hover,

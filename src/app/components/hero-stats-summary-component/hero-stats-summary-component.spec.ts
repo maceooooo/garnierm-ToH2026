@@ -42,27 +42,32 @@ describe('HeroStatsSummaryComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should show each effective total with the matching stat icon', () => {
+  it('should show each stat calculation with its matching icon', () => {
     const stats = fixture.nativeElement.querySelectorAll(
       '.hero-list-stat',
     ) as NodeListOf<HTMLElement>;
 
-    expect(Array.from(stats, (stat) => stat.textContent?.trim())).toEqual(['12', '10', '10', '8']);
+    expect(Array.from(stats, (stat) => stat.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      '10 + 2',
+      '11 − 1',
+      '12 − 2',
+      '7 + 1',
+    ]);
     expect(Array.from(stats, (stat) => stat.getAttribute('aria-label'))).toEqual([
-      'Points de vie : 12',
-      'Dégâts : 10',
-      'Attaque : 10',
-      'Esquive : 8',
+      'Points de vie : 10 + 2',
+      'Dégâts : 11 − 1',
+      'Attaque : 12 − 2',
+      'Esquive : 7 + 1',
     ]);
     expect(fixture.nativeElement.querySelectorAll('app-stat-icon svg')).toHaveLength(4);
   });
 
-  it('should arrange the totals in a compact two-column grid', () => {
+  it('should arrange the calculations in a wrapping row below the hero name', () => {
     const summary = fixture.nativeElement.querySelector('.hero-stats-summary') as HTMLElement;
 
-    expect(getComputedStyle(summary).display).toBe('grid');
-    expect(getComputedStyle(summary).gridTemplateColumns).toBe('repeat(2, max-content)');
-    expect(getComputedStyle(summary).gap).toBe('10px 12px');
+    expect(getComputedStyle(summary).display).toBe('flex');
+    expect(getComputedStyle(summary).flexWrap).toBe('wrap');
+    expect(getComputedStyle(summary).gap).toBe('10px 24px');
   });
 
   it('should update totals when the weapons snapshot changes', () => {
@@ -70,7 +75,9 @@ describe('HeroStatsSummaryComponent', () => {
     fixture.detectChanges();
 
     expect(
-      (fixture.nativeElement.querySelector('.hero-list-stat') as HTMLElement).textContent?.trim(),
-    ).toBe('14');
+      (fixture.nativeElement.querySelector('.hero-list-stat') as HTMLElement).textContent
+        ?.replace(/\s+/g, ' ')
+        .trim(),
+    ).toBe('10 + 4');
   });
 });

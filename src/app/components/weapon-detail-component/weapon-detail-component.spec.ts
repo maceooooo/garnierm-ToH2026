@@ -162,6 +162,18 @@ describe('WeaponDetailComponent', () => {
 
     expect(section.textContent).toContain('Héros équipés');
     expect(heroLink.textContent).toContain('Archer');
+    expect(getComputedStyle(heroLink).width).toBe('140px');
+    const equippedHeroName = heroLink.querySelector('.equipped-entity-name') as HTMLElement;
+    expect(getComputedStyle(equippedHeroName).textOverflow).toBe('ellipsis');
+    expect(getComputedStyle(equippedHeroName).whiteSpace).toBe('nowrap');
+    expect(
+      getComputedStyle(fixture.nativeElement.querySelector('.entity-detail-name') as HTMLElement)
+        .textOverflow,
+    ).toBe('ellipsis');
+    expect(
+      getComputedStyle(fixture.nativeElement.querySelector('.entity-info-name') as HTMLElement)
+        .textOverflow,
+    ).toBe('ellipsis');
     expect(heroLink.getAttribute('href')).toBe('/detail/hero-a1');
     expect(detachButton.getAttribute('aria-label')).toBe('Dissocier Archer de Épée');
   });

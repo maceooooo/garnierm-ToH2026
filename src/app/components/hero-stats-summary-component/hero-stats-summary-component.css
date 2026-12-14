@@ -1,21 +1,29 @@
 :host {
   display: block;
-  flex: 0 0 auto;
-  width: auto;
+  min-width: 0;
+  width: 100%;
 }
 
 .hero-stats-summary {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
-  gap: 10px 12px;
-  justify-content: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
 }
 
 .hero-list-stat {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 3px;
+  gap: 6px;
   color: #243247;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hero-list-stat app-stat-icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
 }

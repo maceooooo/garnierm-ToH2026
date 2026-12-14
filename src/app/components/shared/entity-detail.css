@@ -15,7 +15,18 @@
 }
 
 .entity-detail-title h2 {
+  min-width: 0;
+  flex: 1;
   margin: 0;
+}
+
+.entity-detail-name {
+  display: inline-block;
+  max-width: calc(100% - 5.5em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
 }
 
 .entity-detail-actions {
@@ -119,6 +130,15 @@
   margin: 8px 0;
 }
 
+.entity-info-name {
+  display: inline-block;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
 .entity-info div:first-child {
   color: #369;
   font-size: 18px;
@@ -147,18 +167,22 @@
   grid-area: 1 / 1;
 }
 
-.hero-stats .hero-stat-breakdown {
+.hero-stats .hero-stat-total {
   visibility: hidden;
+}
+
+.hero-stats .hero-stat-breakdown {
+  visibility: visible;
 }
 
 .hero-stats .hero-stat-row:hover .hero-stat-total,
 .hero-stats .hero-stat-row:focus-visible .hero-stat-total {
-  visibility: hidden;
+  visibility: visible;
 }
 
 .hero-stats .hero-stat-row:hover .hero-stat-breakdown,
 .hero-stats .hero-stat-row:focus-visible .hero-stat-breakdown {
-  visibility: visible;
+  visibility: hidden;
 }
 
 .hero-stats .hero-stat-row:focus-visible {
@@ -200,17 +224,32 @@
   display: flex;
   align-items: center;
   justify-self: start;
-  width: 140px;
+  width: 380px;
   max-width: 100%;
   min-height: 36px;
+  gap: 12px;
   padding: 4px 8px;
   border: 1px solid #d7e0ec;
   border-radius: 7px;
   background: #fff;
   color: #2457a6;
   font-weight: 650;
-  overflow-wrap: anywhere;
   text-decoration: none;
+}
+
+.equipped-entity-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.equipped-weapon-link .equipped-entity-name {
+  flex: 0 1 45%;
+}
+
+.equipped-hero-link {
+  width: 140px;
 }
 
 .detach-weapon-button {

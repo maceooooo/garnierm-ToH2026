@@ -62,6 +62,8 @@ describe('HeroesComponent', () => {
     expect(editLink.classList.contains('entity-edit-link')).toBe(true);
     expect(heroLink.textContent).toContain('Hero A');
     expect(heroLink.textContent).not.toContain('hero-a1');
+    const heroName = heroLink.querySelector('.hero-name') as HTMLElement;
+    expect(heroName.classList.contains('hero-name')).toBe(true);
     expect(heroLink.getAttribute('href')).toBe('/detail/hero-a1');
     expect(favorite.textContent).toContain('★');
     expect(editLink.getAttribute('href')).toBe('/heroes/hero-a1/edit');
@@ -111,6 +113,56 @@ describe('HeroesComponent', () => {
     (fixture.nativeElement.querySelector('.list-sort-direction') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(getDisplayedHeroNames()).toEqual(['Archer', 'Berserk']);
+  });
+
+  it('should filter heroes by name in the always-visible search field', () => {
+    component.heroesModel.set([
+      { ...hero, name: 'Archer' },
+      { ...hero, id: 'hero-b2', name: 'Berserker' },
+    ]);
+    fixture.detectChanges();
+
+    const searchInput = fixture.nativeElement.querySelector(
+      '#hero-list-search',
+    ) as HTMLInputElement;
+    expect(searchInput).not.toBeNull();
+    searchInput.value = 'bers';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.hero-view-link')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.hero-view-link')?.textContent).toContain(
+      'Berserker',
+    );
+
+    (fixture.nativeElement.querySelector('.list-search-clear') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.hero-view-link')).toHaveLength(2);
+    searchInput.value = 'bers';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.list-search-inline')).not.toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.hero-view-link')).toHaveLength(1);
+  });
+
+  it('should show a search-specific empty state when no hero matches', () => {
+    component.heroesModel.set([{ ...hero, name: 'Archer' }]);
+    fixture.detectChanges();
+
+    const searchInput = fixture.nativeElement.querySelector(
+      '#hero-list-search',
+    ) as HTMLInputElement;
+    expect(searchInput).not.toBeNull();
+    searchInput.value = 'missing';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.empty-list-message')?.textContent).toContain(
+      'Aucun héros ne correspond à la recherche.',
+    );
+    expect(fixture.nativeElement.querySelector('.empty-list-message')?.textContent).not.toContain(
+      'Aucun héros pour le moment',
+    );
   });
 
   it('should disable stat sorting until weapon bonuses have loaded', () => {

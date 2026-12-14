@@ -3,7 +3,9 @@
 } @else if (heroWithBonuses(); as selectedHero) {
   <!-- Cette page reste en lecture seule; l'édition a une route dédiée. -->
   <div class="entity-detail-title hero-detail-title">
-    <h2>Détails de {{ selectedHero.name }}</h2>
+    <h2>
+      Détails de <span class="entity-detail-name">{{ selectedHero.name }}</span>
+    </h2>
     <div class="entity-detail-actions hero-detail-actions">
       <button
         type="button"
@@ -30,7 +32,9 @@
   <div class="entity-detail-content hero-detail-content">
     <div class="entity-info hero-info">
       <div>Identifiant : {{ selectedHero.id }}</div>
-      <div>Nom : {{ selectedHero.name }}</div>
+      <div>
+        Nom : <span class="entity-info-name">{{ selectedHero.name }}</span>
+      </div>
       <div>Favori : {{ selectedHero.favori ? 'Oui ★' : 'Non' }}</div>
     </div>
     <section class="entity-attributes hero-stats" aria-label="Compétences du héros">
@@ -119,7 +123,8 @@
         @for (weapon of selectedHero.equippedWeapons; track weapon.id) {
           <li>
             <a class="equipped-weapon-link" [routerLink]="['/weapons', weapon.id]">
-              {{ weapon.name }}
+              <span class="equipped-entity-name">{{ weapon.name }}</span>
+              <app-weapon-stats-summary [weapon]="weapon" [inline]="true" />
             </a>
             <button
               type="button"

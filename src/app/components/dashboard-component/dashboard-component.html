@@ -43,9 +43,26 @@
   </div>
 </div>
 
+<div class="list-search-inline">
+  <label for="dashboard-list-search">Rechercher un héros favori par nom</label>
+  <div class="list-search-input-row">
+    <input
+      id="dashboard-list-search"
+      type="search"
+      [value]="searchTerm()"
+      (input)="updateSearchTerm($event)"
+    />
+    @if (searchTerm()) {
+      <button type="button" class="list-search-clear" (click)="setSearchTerm('')">Effacer</button>
+    }
+  </div>
+</div>
+
 @if (hasLoaded()) {
   @if (heroesModel().length === 0) {
     <p class="empty-list-message" role="status">Aucun héros favori pour le moment.</p>
+  } @else if (sortedHeroes().length === 0) {
+    <p class="empty-list-message" role="status">Aucun héros favori ne correspond à la recherche.</p>
   } @else {
     @if (weaponLoadError()) {
       <p class="hero-stats-load-error" role="alert">

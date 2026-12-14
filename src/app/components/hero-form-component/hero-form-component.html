@@ -151,11 +151,15 @@
           ) {
             <ul>
               @for (weapon of equippedWeapons(); track weapon.id) {
-                <li>{{ weapon.name }}</li>
+                <li>
+                  <span class="form-entity-name">{{ weapon.name }}</span>
+                </li>
               }
               @for (weapon of pendingWeapons(); track weapon.id) {
                 <li>
-                  <span>{{ weapon.name }} <span class="pending-label">(à associer)</span></span>
+                  <span class="form-entity-name"
+                    >{{ weapon.name }} <span class="pending-label">(à associer)</span></span
+                  >
                   <button
                     type="button"
                     class="remove-pending-weapon"

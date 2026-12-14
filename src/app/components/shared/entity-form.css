@@ -226,6 +226,11 @@
   gap: 8px;
 }
 
+.form-entity-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .pending-label {
   color: #53647b;
   font-size: 0.875rem;

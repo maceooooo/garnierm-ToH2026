@@ -30,7 +30,7 @@
               [attr.aria-pressed]="selection().includes(weapon.id)"
               (click)="toggleWeapon(weapon.id)"
             >
-              <span>{{ weapon.name }}</span>
+              <span class="picker-weapon-name">{{ weapon.name }}</span>
               <span aria-hidden="true">{{ selection().includes(weapon.id) ? '✓' : '+' }}</span>
             </button>
           </li>

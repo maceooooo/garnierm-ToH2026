@@ -38,4 +38,15 @@ describe('WeaponStatsSummaryComponent', () => {
     ]);
     expect(fixture.nativeElement.querySelectorAll('app-stat-icon svg')).toHaveLength(4);
   });
+
+  it('should display the weapon bonuses in one row when inline mode is enabled', () => {
+    fixture.componentRef.setInput('inline', true);
+    fixture.detectChanges();
+
+    const summary = fixture.nativeElement.querySelector('.weapon-stats-summary') as HTMLElement;
+    expect(summary.classList.contains('weapon-stats-summary-inline')).toBe(true);
+    expect(getComputedStyle(summary).display).toBe('flex');
+    expect(getComputedStyle(summary).flexWrap).toBe('nowrap');
+    expect(summary.querySelectorAll('.weapon-list-stat')).toHaveLength(4);
+  });
 });

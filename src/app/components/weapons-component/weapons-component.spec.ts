@@ -67,6 +67,8 @@ describe('WeaponsComponent', () => {
     ) as HTMLAnchorElement;
 
     expect(viewLink.textContent).toContain('Épée');
+    const weaponName = viewLink.querySelector('.weapon-name') as HTMLElement;
+    expect(weaponName.classList.contains('weapon-name')).toBe(true);
     expect(
       Array.from(
         fixture.nativeElement.querySelectorAll('.weapon-list-stat') as NodeListOf<HTMLElement>,
@@ -121,6 +123,28 @@ describe('WeaponsComponent', () => {
     (fixture.nativeElement.querySelector('.list-sort-direction') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(getDisplayedWeaponNames()).toEqual(['Aegis', 'Épée', 'Dague']);
+  });
+
+  it('should filter weapons by name without changing the source list', () => {
+    const secondWeapon: WeaponInterface = {
+      ...weapon,
+      id: 'weapon-b2',
+      name: 'Dague',
+    };
+    fixture.componentInstance.weapons.set([weapon, secondWeapon]);
+    fixture.detectChanges();
+
+    const searchInput = fixture.nativeElement.querySelector(
+      '#weapon-list-search',
+    ) as HTMLInputElement;
+    expect(searchInput).not.toBeNull();
+    searchInput.value = 'ÉPÉ';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.weapon-view-link')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.weapon-view-link')?.textContent).toContain('Épée');
+    expect(fixture.componentInstance.weapons()).toHaveLength(2);
   });
 
   it('should open the hero selection dialog from the weapon list', () => {

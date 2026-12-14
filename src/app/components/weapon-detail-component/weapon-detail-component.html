@@ -2,7 +2,9 @@
   <p role="status">Chargement de l’arme…</p>
 } @else if (weapon(); as selectedWeapon) {
   <div class="entity-detail-title weapon-detail-title">
-    <h2>Détails de {{ selectedWeapon.name }}</h2>
+    <h2>
+      Détails de <span class="entity-detail-name">{{ selectedWeapon.name }}</span>
+    </h2>
     <div class="entity-detail-actions weapon-detail-actions">
       <button
         type="button"
@@ -37,7 +39,9 @@
   <div class="entity-detail-content weapon-detail-content">
     <div class="entity-info weapon-info">
       <div>Identifiant : {{ selectedWeapon.id }}</div>
-      <div>Nom : {{ selectedWeapon.name }}</div>
+      <div>
+        Nom : <span class="entity-info-name">{{ selectedWeapon.name }}</span>
+      </div>
     </div>
     <section class="entity-attributes weapon-bonuses" aria-label="Bonus de l’arme">
       <p><app-stat-icon kind="pv" /> Bonus de PV : {{ selectedWeapon.bonusPv }}</p>
@@ -60,7 +64,7 @@
         @for (hero of equippedHeroes(); track hero.id) {
           <li>
             <a class="equipped-hero-link" [routerLink]="['/detail', hero.id]">
-              {{ hero.name }}
+              <span class="equipped-entity-name">{{ hero.name }}</span>
             </a>
             <button
               type="button"

@@ -1,18 +1,8 @@
-<div class="hero-stats-summary" role="group" aria-label="Statistiques totales">
-  <span class="hero-list-stat" [attr.aria-label]="'Points de vie : ' + effectiveStats().pv">
-    <app-stat-icon kind="pv" />
-    <span>{{ effectiveStats().pv }}</span>
-  </span>
-  <span class="hero-list-stat" [attr.aria-label]="'Dégâts : ' + effectiveStats().degats">
-    <app-stat-icon kind="degats" />
-    <span>{{ effectiveStats().degats }}</span>
-  </span>
-  <span class="hero-list-stat" [attr.aria-label]="'Attaque : ' + effectiveStats().attaque">
-    <app-stat-icon kind="attaque" />
-    <span>{{ effectiveStats().attaque }}</span>
-  </span>
-  <span class="hero-list-stat" [attr.aria-label]="'Esquive : ' + effectiveStats().esquive">
-    <app-stat-icon kind="esquive" />
-    <span>{{ effectiveStats().esquive }}</span>
-  </span>
+<div class="hero-stats-summary" role="group" aria-label="Calcul des statistiques">
+  @for (stat of statBreakdowns(); track stat.key) {
+    <span class="hero-list-stat" [attr.aria-label]="stat.accessibleLabel + ' : ' + stat.breakdown">
+      <app-stat-icon [kind]="stat.key" />
+      <span>{{ stat.breakdown }}</span>
+    </span>
+  }
 </div>

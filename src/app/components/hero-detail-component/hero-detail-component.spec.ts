@@ -89,6 +89,12 @@ describe('HeroDetailComponent', () => {
     expect(skills.querySelector('.hero-stat-total')?.textContent?.trim()).toBe('10');
     expect(skills.querySelector('.hero-stat-breakdown')?.textContent?.trim()).toBe('10');
     expect(skills.querySelector('.hero-stat-breakdown')?.getAttribute('aria-hidden')).toBe('true');
+    expect(
+      getComputedStyle(skills.querySelector('.hero-stat-total') as HTMLElement).visibility,
+    ).toBe('hidden');
+    expect(
+      getComputedStyle(skills.querySelector('.hero-stat-breakdown') as HTMLElement).visibility,
+    ).toBe('visible');
     expect(skills.querySelectorAll('p[tabindex="0"]')).toHaveLength(4);
     expect(skills.querySelectorAll('p[data-tooltip]')).toHaveLength(0);
     expect(skills.querySelectorAll('.stat-icon svg')).toHaveLength(4);
@@ -96,6 +102,14 @@ describe('HeroDetailComponent', () => {
     expect(skills.parentElement?.querySelector('.hero-info')).not.toBeNull();
     expect(skills.parentElement?.firstElementChild?.classList.contains('hero-info')).toBe(true);
     expect(skills.parentElement?.lastElementChild).toBe(skills);
+    expect(
+      getComputedStyle(fixture.nativeElement.querySelector('.entity-detail-name') as HTMLElement)
+        .textOverflow,
+    ).toBe('ellipsis');
+    expect(
+      getComputedStyle(fixture.nativeElement.querySelector('.entity-info-name') as HTMLElement)
+        .textOverflow,
+    ).toBe('ellipsis');
     expect(skills.classList.contains('entity-attributes')).toBe(true);
     expect(skills.parentElement?.classList.contains('entity-detail-content')).toBe(true);
   });
@@ -159,11 +173,28 @@ describe('HeroDetailComponent', () => {
     expect(heroDetails.nextElementSibling).toBe(section);
     expect(weaponLink.parentElement?.tagName).toBe('LI');
     expect(weaponLink.classList.contains('equipped-weapon-link')).toBe(true);
-    expect(getComputedStyle(weaponLink).width).toBe('140px');
+    expect(getComputedStyle(weaponLink).width).toBe('380px');
     expect(getComputedStyle(weaponLink).minHeight).toBe('36px');
-    expect(weaponLink.textContent?.trim()).toBe('Épée');
+    expect(weaponLink.textContent?.replace(/\s+/g, ' ').trim()).toBe('Épée+2-1-10');
+    const equippedWeaponName = weaponLink.querySelector('.equipped-entity-name') as HTMLElement;
+    expect(getComputedStyle(equippedWeaponName).textOverflow).toBe('ellipsis');
+    expect(getComputedStyle(equippedWeaponName).whiteSpace).toBe('nowrap');
     expect(weaponLink.getAttribute('href')).toBe('/weapons/weapon-a1');
-    expect(section.textContent?.replace(/\s+/g, ' ').trim()).toBe('Armes équipées Épée ×');
+    const weaponStats = weaponLink.querySelector('.weapon-stats-summary') as HTMLElement;
+    expect(weaponStats.classList.contains('weapon-stats-summary-inline')).toBe(true);
+    expect(
+      Array.from(
+        weaponStats.querySelectorAll('.weapon-list-stat') as NodeListOf<HTMLElement>,
+        (stat) => stat.textContent?.trim(),
+      ),
+    ).toEqual(['+2', '-1', '-1', '0']);
+    expect(getComputedStyle(weaponStats).display).toBe('flex');
+    expect(getComputedStyle(weaponStats).justifyContent).toBe('flex-end');
+    expect(getComputedStyle(weaponStats).width).toBe('100%');
+    expect(weaponStats.parentElement?.classList.contains('weapon-stats-summary-host-inline')).toBe(
+      true,
+    );
+    expect(section.textContent?.replace(/\s+/g, ' ').trim()).toBe('Armes équipéesÉpée+2-1-10 ×');
     const statRows = fixture.nativeElement.querySelectorAll(
       '.hero-stats p',
     ) as NodeListOf<HTMLParagraphElement>;
