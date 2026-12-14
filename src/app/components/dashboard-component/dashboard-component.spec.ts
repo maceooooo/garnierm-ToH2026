@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { HeroInterface } from '../../data/heroInterface';
+import { WeaponInterface } from '../../data/weapon-interface';
 import { HeroService } from '../../services/hero-service';
 import { MessageService } from '../../services/message-service';
 import { WeaponService } from '../../services/weapon-service';
@@ -22,7 +23,7 @@ describe('DashboardComponent', () => {
     esquive: 10,
   };
   const getHeroes = vi.fn(() => of([hero]));
-  const getWeapons = vi.fn(() => of([]));
+  const getWeapons = vi.fn(() => of([] as WeaponInterface[]));
   const addMessage = vi.fn();
 
   beforeEach(async () => {
@@ -73,6 +74,70 @@ describe('DashboardComponent', () => {
   it('should request only favorites for the dashboard', () => {
     expect(getHeroes).toHaveBeenLastCalledWith(-1, true);
     expect(getWeapons).toHaveBeenCalledWith(false);
+  });
+
+  it('should sort favorite heroes by name by default and by effective stat in either direction', () => {
+    const archer = { ...hero, id: 'hero-a1', name: 'Archer', pv: 10 };
+    const berserk = { ...hero, id: 'hero-c3', name: 'Berserk', pv: 14 };
+    const wizard = { ...hero, id: 'hero-b2', name: 'Wizard', pv: 8 };
+    component.heroesModel.set([berserk, wizard, archer]);
+    component.weapons.set([
+      {
+        id: 'weapon-a1',
+        name: 'Armure',
+        bonusPv: 5,
+        bonusDegats: -5,
+        bonusAttaque: 0,
+        bonusEsquive: 0,
+        equippedHeroIds: [archer.id],
+      },
+    ]);
+    component.hasWeaponsLoaded.set(true);
+    fixture.detectChanges();
+
+    const getDisplayedHeroNames = (): string[] =>
+      Array.from(
+        fixture.nativeElement.querySelectorAll('.hero-name') as NodeListOf<HTMLElement>,
+        (element) => element.textContent?.trim() ?? '',
+      );
+    expect(getDisplayedHeroNames()).toEqual(['Archer', 'Berserk', 'Wizard']);
+
+    (fixture.nativeElement.querySelector('.list-sort-menu-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('[data-sort-key="pv"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(getDisplayedHeroNames()).toEqual(['Wizard', 'Berserk', 'Archer']);
+    expect(component.sortLabel()).toBe('PV');
+
+    (fixture.nativeElement.querySelector('.list-sort-direction') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(getDisplayedHeroNames()).toEqual(['Archer', 'Berserk', 'Wizard']);
+  });
+
+  it('should disable stat sorting until weapon bonuses have loaded', () => {
+    const weapons = new Subject<WeaponInterface[]>();
+    getWeapons.mockReturnValueOnce(weapons);
+    const loadingFixture = TestBed.createComponent(DashboardComponent);
+    loadingFixture.detectChanges();
+
+    (
+      loadingFixture.nativeElement.querySelector('.list-sort-menu-button') as HTMLButtonElement
+    ).click();
+    loadingFixture.detectChanges();
+
+    expect(
+      (loadingFixture.nativeElement.querySelector('[data-sort-key="pv"]') as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+
+    weapons.next([]);
+    loadingFixture.detectChanges();
+
+    expect(
+      (loadingFixture.nativeElement.querySelector('[data-sort-key="pv"]') as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
   });
 
   it('should display every favorite returned by the service', () => {

@@ -13,7 +13,7 @@ Application web Angular permettant de créer et gérer des héros et des armes p
 - Association et dissociation des armes aux héros. Une opération est refusée si elle ferait passer une caractéristique effective du héros sous 1.
 - Affichage des statistiques du héros avec le détail des bonus ou malus apportés par les armes équipées.
 - Affichage des quatre bonus de chaque arme dans la liste des armes, avec les icônes de caractéristiques.
-- Tri des listes de héros et d’armes par nom ou caractéristique, dans les deux sens ; les statistiques des héros tiennent compte des armes équipées.
+- Tri des héros favoris, des listes de héros et des armes par nom ou caractéristique, dans les deux sens ; les statistiques des héros tiennent compte des armes équipées.
 - Recherche d’armes dans le formulaire du héros, avec prévisualisation des statistiques finales et validation avant l’enregistrement.
 - Enregistrement atomique du héros et de ses nouvelles armes ; la suppression d’un héros dissocie ses armes dans la même transaction.
 - Suppression d’une arme équipée refusée jusqu’à sa dissociation. Un héros peut être associé à 499 armes au maximum pour respecter les limites des transactions Firestore.
