@@ -1,8 +1,50 @@
 <h2>Liste des armes</h2>
 
-<a class="create-entity-button create-weapon-button" routerLink="/weapons/new">
-  Créer une arme +
-</a>
+<div class="list-actions">
+  <a class="create-entity-button create-weapon-button" routerLink="/weapons/new">
+    Créer une arme +
+  </a>
+  <div class="list-sort-controls">
+    <div class="list-sort-menu">
+      <button
+        type="button"
+        class="list-sort-menu-button"
+        aria-controls="weapon-sort-options"
+        [attr.aria-expanded]="sortMenuOpen()"
+        (click)="toggleSortMenu()"
+      >
+        Trier par : {{ sortLabel() }}
+      </button>
+      @if (sortMenuOpen()) {
+        <div
+          id="weapon-sort-options"
+          class="list-sort-options"
+          role="group"
+          aria-label="Trier les armes par"
+        >
+          @for (criterion of sortCriteria; track criterion.key) {
+            <button
+              type="button"
+              [attr.data-sort-key]="criterion.key"
+              [attr.aria-pressed]="sortKey() === criterion.key"
+              (click)="setSort(criterion.key)"
+            >
+              {{ criterion.label }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    <button
+      type="button"
+      class="list-sort-direction"
+      [attr.aria-label]="sortAscending() ? 'Passer au tri décroissant' : 'Passer au tri croissant'"
+      (click)="toggleSortDirection()"
+    >
+      {{ sortAscending() ? '↑ Croissant' : '↓ Décroissant' }}
+    </button>
+  </div>
+</div>
 
 @if (loadError(); as error) {
   <p class="weapon-load-error" role="alert">{{ error }}</p>
@@ -13,7 +55,7 @@
     <p class="empty-list-message" role="status">Aucune arme pour le moment.</p>
   } @else {
     <ul class="entity-list weapons">
-      @for (weapon of weapons(); track weapon.id) {
+      @for (weapon of sortedWeapons(); track weapon.id) {
         <li>
           <a class="entity-view-link weapon-view-link" [routerLink]="['/weapons', weapon.id]">
             <span class="weapon-name">{{ weapon.name }}</span>

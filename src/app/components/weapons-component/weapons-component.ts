@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { WeaponInterface } from '../../data/weapon-interface';
@@ -6,6 +6,8 @@ import { MessageService } from '../../services/message-service';
 import { InvalidWeaponDocumentError, WeaponService } from '../../services/weapon-service';
 import { WeaponAssociationDialogComponent } from '../weapon-association-dialog/weapon-association-dialog';
 import { WeaponStatsSummaryComponent } from '../weapon-stats-summary-component/weapon-stats-summary-component';
+
+type WeaponSortKey = 'name' | 'bonusPv' | 'bonusDegats' | 'bonusAttaque' | 'bonusEsquive';
 
 @Component({
   imports: [RouterLink, WeaponAssociationDialogComponent, WeaponStatsSummaryComponent],
@@ -22,6 +24,44 @@ export class WeaponsComponent {
   loadError = signal<string | null>(null);
   hasLoaded = signal(false);
   weaponToAssociate = signal<WeaponInterface | null>(null);
+  sortCriteria: { key: WeaponSortKey; label: string }[] = [
+    { key: 'name', label: 'Nom' },
+    { key: 'bonusPv', label: 'Bonus de PV' },
+    { key: 'bonusDegats', label: 'Bonus de dégâts' },
+    { key: 'bonusAttaque', label: 'Bonus d’attaque' },
+    { key: 'bonusEsquive', label: 'Bonus d’esquive' },
+  ];
+  sortKey = signal<WeaponSortKey>('name');
+  sortLabel = computed(
+    () => this.sortCriteria.find((criterion) => criterion.key === this.sortKey())?.label ?? 'Nom',
+  );
+  sortAscending = signal(true);
+  sortMenuOpen = signal(false);
+  sortedWeapons = computed(() => {
+    const sortKey = this.sortKey();
+    const direction = this.sortAscending() ? 1 : -1;
+
+    return [...this.weapons()].sort((first, second) => {
+      const comparison =
+        sortKey === 'name'
+          ? first.name.localeCompare(second.name, 'fr', { sensitivity: 'base' })
+          : first[sortKey] - second[sortKey];
+      return direction * comparison || first.id.localeCompare(second.id);
+    });
+  });
+
+  setSort(key: WeaponSortKey): void {
+    this.sortKey.set(key);
+    this.sortMenuOpen.set(false);
+  }
+
+  toggleSortMenu(): void {
+    this.sortMenuOpen.update((isOpen) => !isOpen);
+  }
+
+  toggleSortDirection(): void {
+    this.sortAscending.update((ascending) => !ascending);
+  }
 
   openAssociation(weapon: WeaponInterface): void {
     this.weaponToAssociate.set(weapon);

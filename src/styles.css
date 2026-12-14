@@ -173,6 +173,86 @@ body {
   background: var(--color-primary-dark);
 }
 
+.list-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 560px;
+  margin-bottom: 8px;
+}
+
+.list-actions .create-entity-button {
+  margin-bottom: 0;
+}
+
+.list-sort-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.list-sort-menu {
+  position: relative;
+}
+
+.list-sort-menu-button,
+.list-sort-direction,
+.list-sort-options button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #cbd6e5;
+  border-radius: 9px;
+  background: #fff;
+  color: #243247;
+  font: inherit;
+  cursor: pointer;
+}
+
+.list-sort-menu-button:hover,
+.list-sort-direction:hover,
+.list-sort-options button:hover:not(:disabled) {
+  background: #f0f5fc;
+}
+
+.list-sort-menu-button:focus-visible,
+.list-sort-direction:focus-visible,
+.list-sort-options button:focus-visible {
+  outline: 3px solid #82a9e8;
+  outline-offset: 2px;
+}
+
+.list-sort-options {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  min-width: 100%;
+  padding: 4px;
+  border: 1px solid #cbd6e5;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 4px 12px #2432471a;
+}
+
+.list-sort-options button {
+  border: 0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.list-sort-options button[aria-pressed='true'] {
+  background: #eaf1fc;
+  font-weight: 700;
+}
+
+.list-sort-options button:disabled {
+  color: #8290a3;
+  cursor: not-allowed;
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Respecte la préférence système sans supprimer les repères visuels de transition. */
   *,

@@ -85,6 +85,44 @@ describe('WeaponsComponent', () => {
     expect(createLink.getAttribute('href')).toBe('/weapons/new');
   });
 
+  it('should sort weapons by name by default and by bonus in either direction', () => {
+    const aegis: WeaponInterface = {
+      ...weapon,
+      id: 'weapon-b2',
+      name: 'Aegis',
+      bonusPv: 3,
+      bonusDegats: -3,
+    };
+    const dagger: WeaponInterface = {
+      ...weapon,
+      id: 'weapon-c3',
+      name: 'Dague',
+      bonusPv: -2,
+      bonusDegats: 2,
+    };
+    fixture.componentInstance.weapons.set([weapon, dagger, aegis]);
+    fixture.detectChanges();
+
+    const getDisplayedWeaponNames = (): string[] =>
+      Array.from(
+        fixture.nativeElement.querySelectorAll('.weapon-name') as NodeListOf<HTMLElement>,
+        (element) => element.textContent?.trim() ?? '',
+      );
+    expect(getDisplayedWeaponNames()).toEqual(['Aegis', 'Dague', 'Épée']);
+
+    (fixture.nativeElement.querySelector('.list-sort-menu-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('[data-sort-key="bonusPv"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(getDisplayedWeaponNames()).toEqual(['Dague', 'Épée', 'Aegis']);
+    expect(fixture.componentInstance.sortLabel()).toBe('Bonus de PV');
+
+    (fixture.nativeElement.querySelector('.list-sort-direction') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(getDisplayedWeaponNames()).toEqual(['Aegis', 'Épée', 'Dague']);
+  });
+
   it('should open the hero selection dialog from the weapon list', () => {
     fixture.detectChanges();
 
