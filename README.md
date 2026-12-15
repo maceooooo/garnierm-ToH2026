@@ -1,6 +1,6 @@
 # Duel de héros — Tour of Heroes avancé
 
-Application web Angular pour créer et gérer les héros et leurs armes dans un jeu de duel. Les données sont enregistrées dans Firebase Firestore ; les listes et fiches s’actualisent à la réception de changements en temps réel.
+Application web Angular pour créer et gérer des héros et leurs armes. Les données sont enregistrées dans Firebase Firestore ; les listes et fiches se mettent à jour en temps réel lorsque les données changent.
 
 ## Dépôts et démonstration
 
@@ -13,30 +13,33 @@ Application web Angular pour créer et gérer les héros et leurs armes dans un 
 
 ### Héros
 
-- Tableau de bord des héros favoris.
-- Liste de tous les héros, avec accès aux fiches et aux formulaires de création ou de modification.
-- Création, modification et suppression avec confirmation.
+- Page d’accueil avec des liens vers le tableau de bord des favoris, la liste des héros et la liste des armes.
+- Tableau de bord des héros favoris et liste de tous les héros. Chaque vue permet d’ouvrir une fiche ou le formulaire de modification ; la liste permet aussi de créer un héros.
+- Création et modification dans un même formulaire, avec choix du statut favori. La suppression depuis la fiche demande une confirmation.
 - Quatre caractéristiques de base : attaque, esquive, dégâts et points de vie (PV). Chacune doit être au moins égale à 1 et leur somme ne peut pas dépasser 40 points. Le formulaire affiche les points répartis.
 - Dans les listes des héros et des favoris, les caractéristiques affichent leur calcul sous le nom, sous la forme « base + bonus » (ou avec les malus). Le total final n’est pas affiché dans cette ligne.
-- La fiche d’un héros affiche ses caractéristiques effectives et le détail des bonus et malus des armes équipées.
+- La fiche d’un héros affiche son statut favori, ses caractéristiques effectives et le détail des bonus et malus des armes équipées. Elle donne accès aux fiches des armes et permet de les détacher après confirmation.
 
 ### Armes et équipement
 
-- Liste des armes, fiches détaillées, création, modification et suppression avec confirmation.
+- Liste des armes avec liens vers les fiches et les formulaires de modification ; elle permet aussi de créer une arme et d’ouvrir la fenêtre d’association à un héros.
+- La fiche d’une arme affiche ses bonus et les héros qui la portent. Elle permet d’associer l’arme à un héros, de la détacher d’un héros et de modifier ou supprimer l’arme ; la suppression et la dissociation demandent confirmation.
+- Création et modification utilisent le même formulaire.
 - Une arme fournit quatre bonus : PV, dégâts, attaque et esquive. Chaque bonus est compris entre -5 et 5 et leur somme doit être égale à 0. Le formulaire indique le solde à répartir.
 - Les quatre bonus sont visibles dans la liste des armes et dans la fiche de l’arme.
-- Association et dissociation des armes depuis les formulaires et les fiches concernés. Une association est refusée si elle fait passer une caractéristique effective du héros sous 1.
-- Les bonus d’une arme équipée ne peuvent pas être modifiés et une arme équipée ne peut pas être supprimée. Un héros peut être associé à 499 armes au maximum, afin de respecter les limites des transactions Firestore.
-- Le formulaire du héros permet de rechercher des armes, de prévisualiser les caractéristiques résultantes et de confirmer les associations au moment d’enregistrer.
-- Les créations et modifications liées à l’équipement sont enregistrées de façon atomique lorsque nécessaire ; supprimer un héros dissocie ses armes dans la même transaction.
+- Les associations peuvent être gérées depuis le formulaire du héros, la liste des armes ou la fiche d’une arme. Les fenêtres d’association permettent de rechercher un élément et masquent les associations déjà en place.
+- Le formulaire du héros permet de rechercher et sélectionner des armes, d’évaluer leur effet sur les caractéristiques et d’enregistrer les associations avec le héros.
+- L’association ou la dissociation est refusée si elle ferait passer une caractéristique effective du héros sous 1. Les bonus d’une arme équipée ne peuvent pas être modifiés et une arme équipée ne peut pas être supprimée.
+- Un héros peut être associé à 499 armes au maximum, limite technique liée aux transactions Firestore. Les opérations qui modifient ensemble les données d’un héros et de ses armes sont effectuées atomiquement lorsque nécessaire ; supprimer un héros dissocie ses armes dans la même transaction.
 
 ### Listes et données
 
-- Tri par nom ou caractéristique, dans les deux sens. Le tri statistique des héros tient compte des bonus des armes équipées.
-- Recherche par nom, directement dans les listes de héros, d’armes et de favoris.
-- Les listes et fiches reflètent les changements Firestore en temps réel.
-- Les listes initiales de héros et d’armes sont révélées progressivement ; les mises à jour suivantes sont appliquées immédiatement.
-- Les formulaires utilisent les Signal Forms d’Angular avec validation, et les services valident aussi les données avant écriture dans Firestore.
+- Les listes de héros, d’armes et de favoris peuvent être triées par nom ou caractéristique, en ordre croissant ou décroissant. Le tri des héros utilise les valeurs effectives, bonus d’armes compris.
+- La recherche par nom est disponible sur ces listes et peut être effacée sans recharger les données.
+- Firestore fournit les listes et les fiches en temps réel. Le chargement initial des listes de héros et d’armes est révélé progressivement ; les instantanés suivants sont appliqués immédiatement.
+- Les formulaires utilisent les Signal Forms d’Angular avec validation, et les services revérifient les données avant écriture dans Firestore. Les erreurs de chargement et d’enregistrement sont affichées.
+- Les notifications confirment les opérations réussies et signalent les erreurs. Elles expirent après cinq secondes et trois notifications au maximum sont affichées simultanément. Les changements Firestore distants sont reflétés par les vues, mais ne déclenchent pas de notification dédiée.
+- La navigation comprend un retour à la page interne précédente, avec une destination de repli quand aucun historique interne n’est disponible. Les liens d’édition permettent de revenir à la page d’origine.
 
 ## Prérequis
 
@@ -64,15 +67,17 @@ Ouvrez ensuite [http://localhost:4200/](http://localhost:4200/). Le serveur rech
 
 ## Tests et plan de test
 
-Les tests automatisés sont écrits avec Vitest et couvrent les principaux comportements et règles métier. Le plan ci-dessous décrit les scénarios vérifiés dans la suite :
+Les tests automatisés utilisent Vitest. Le plan combine des tests unitaires des services et règles métier, ainsi que des tests de composants et de navigation. Il vérifie les parcours habituels et les cas limites qui risquent d’entraîner des données invalides, une association incohérente ou un état d’interface trompeur :
 
-- **Héros et formulaires** : création, lecture, modification, suppression, nom vide, statistiques entières d’au moins 1, total maximal de 40, répartition inférieure à 40, compteur de points et erreurs de sauvegarde.
-- **Armes et formulaires** : création, lecture, modification, suppression, limites de bonus de -5 à 5, somme des bonus égale à zéro, solde restant, champs manquants d’anciennes armes et protection des bonus pendant l’équipement.
-- **Associations** : ajout et retrait d’armes, associations idempotentes, exclusion des héros déjà équipés dans la fenêtre d’association, refus si une caractéristique effective passe sous 1, confirmation et erreurs de transaction.
-- **Calculs et affichage** : agrégation des bonus de toutes les armes équipées, calcul base + bonus/malus, icônes, liens entre les listes et les fiches, états sans arme ou sans héros associé.
-- **Listes** : tri par nom et par caractéristiques dans les deux sens, prise en compte des statistiques effectives des héros, recherche insensible à la casse, états vides, chargement progressif et gestion des erreurs Firestore.
-- **Navigation et interface** : résolution des routes, destinations de retour après édition, confirmations de suppression/dissociation et durée de vie des messages de notification.
-- **Services Firestore** : mapping des documents, identifiants générés, validation des données lues ou écrites, écritures atomiques et erreurs métier.
+- **Héros et formulaire** : chargement par identifiant, création, modification, statut favori et suppression ; rejet d’un nom vide, de caractéristiques inférieures à 1 ou d’un total supérieur à 40 ; acceptation d’une répartition valide inférieure à 40 ; affichage et validation des points.
+- **Armes et formulaire** : chargement, création, modification et suppression ; acceptation des bornes -5 et 5 ; rejet des bonus hors limites ou dont la somme n’est pas égale à zéro ; affichage du solde ; compatibilité avec les anciens documents incomplets.
+- **Équipement et règles métier** : association et dissociation, opérations répétées sans doublon, recherche et exclusion des héros déjà associés ; rejet d’un changement qui ferait passer une caractéristique effective sous 1 ; refus de modifier les bonus ou supprimer une arme encore équipée ; limite Firestore et gestion des erreurs de transaction.
+- **Transactions et cohérence** : création ou mise à jour d’un héros avec ses associations, vérification des armes équipées lors d’une modification des caractéristiques, dissociation des armes lors de la suppression d’un héros et validation des données Firestore invalides.
+- **Listes, fiches et affichage** : tri dans les deux sens, y compris selon les statistiques effectives ; recherche par nom ; affichage des bonus, liens entre les héros et les armes, états vides, chargement et erreurs de lecture.
+- **Navigation et interactions** : routes des vues et des formulaires, retour à la page d’origine après édition, fenêtres de confirmation, annulation sans écriture et affichage des erreurs d’action.
+- **Services transverses** : révélation progressive de l’instantané initial et application immédiate des changements suivants ; expiration indépendante des notifications, limite de trois notifications et effacement ; retour à la page précédente avec route de repli.
+
+Cette couverture automatise les règles métier principales et les interactions sensibles avec Firestore. Elle ne remplace pas une vérification manuelle de l’interface dans un navigateur connecté au projet Firebase de déploiement.
 
 Pour exécuter la suite complète :
 
