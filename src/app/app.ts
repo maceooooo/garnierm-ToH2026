@@ -10,7 +10,10 @@ import { NavigationHistoryService } from './services/navigation-history-service'
   templateUrl: './app.html',
 })
 export class App {
-  private navigationHistory = inject(NavigationHistoryService);
+  constructor() {
+    // L'instanciation active l'abonnement global du service aux changements de route.
+    inject(NavigationHistoryService);
+  }
 
   // Le signal permet au template de suivre toute évolution du titre sans lecture ponctuelle de sa valeur.
   title = signal('Macéo Garnier ToH2026');
