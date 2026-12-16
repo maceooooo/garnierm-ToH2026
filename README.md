@@ -99,7 +99,7 @@ L’IA a occupé une place importante dans le développement. Elle a été utili
 
 ### Consignes et interactions
 
-Je lui ai demandé de respecter l’architecture et les conventions déjà utilisées, de privilégier des changements ciblés et maintenables, de documenter les choix non évidents, de traiter explicitement les erreurs et de vérifier les changements avec les tests et le build. Pour les évolutions, ma méthode était de demander d’abord l’analyse et un plan, puis de valider ce plan avant l’implémentation.
+Je lui ai demandé de respecter l’architecture et les conventions déjà utilisées, de privilégier des changements ciblés et maintenables, de documenter les choix non évidents, de traiter explicitement les erreurs et de vérifier les changements avec les tests et le build. Pour les évolutions, ma méthode était de demander d’abord l’analyse et un plan, puis de valider ce plan avant l’implémentation. L'IA utilisée est Copilot Chat avec l'abonnement étudiant fournis par GitHub.
 
 Le travail s’est construit par échanges successifs : je donnais une demande, examinais le résultat, puis précisais les ajustements attendus. Par exemple, pour les statistiques dans les listes, j’ai demandé que seul le détail du calcul apparaisse sous le nom du héros, sur une ligne, avec davantage d’espacement et sans afficher le total. Les propositions d’affichage qui ne correspondaient pas à cette préférence ont été ajustées ou annulées.
 
