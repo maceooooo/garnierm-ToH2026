@@ -93,6 +93,25 @@ npm run build
 
 Les fichiers de build sont générés dans `dist/`. Le build peut signaler des avertissements de budget pour la taille du bundle initial et de certaines feuilles de style ; les seuils sont configurés dans `angular.json`.
 
+## Utilisation de l’intelligence artificielle
+
+L’IA a occupé une place importante dans le développement. Elle a été utilisée pour analyser le projet, proposer des solutions, modifier du code, préparer des tests et rédiger la documentation. Elle intervenait comme un outil de travail piloté par mes demandes : je précisais les objectifs et les contraintes, puis je relisais les résultats et décidais des changements à conserver.
+
+### Consignes et interactions
+
+Je lui ai demandé de respecter l’architecture et les conventions déjà utilisées, de privilégier des changements ciblés et maintenables, de documenter les choix non évidents, de traiter explicitement les erreurs et de vérifier les changements avec les tests et le build. Pour les évolutions, ma méthode était de demander d’abord l’analyse et un plan, puis de valider ce plan avant l’implémentation.
+
+Le travail s’est construit par échanges successifs : je donnais une demande, examinais le résultat, puis précisais les ajustements attendus. Par exemple, pour les statistiques dans les listes, j’ai demandé que seul le détail du calcul apparaisse sous le nom du héros, sur une ligne, avec davantage d’espacement et sans afficher le total. Les propositions d’affichage qui ne correspondaient pas à cette préférence ont été ajustées ou annulées.
+
+### Choix et vérification des suggestions
+
+Les suggestions de l’IA n’étaient pas considérées comme des décisions automatiques. Je les retenais, les modifiais ou les écartais selon le besoin, l’architecture et le comportement souhaité. Les fonctionnalités décrites dans ce README correspondent à l’application actuelle. Les changements de code étaient contrôlés par la lecture du diff, les tests automatisés et le build.
+
+### Erreurs repérées et solutions
+
+- Certaines propositions d’interface ne correspondaient pas exactement au résultat souhaité. J’ai précisé le rendu attendu, demandé des corrections et fait annuler les changements qui ne convenaient pas.
+- Un contrôle TypeScript a détecté un import `max` inutilisé dans le formulaire du héros. L’import a été supprimé ; le contrôle strict des symboles inutilisés ne signale plus d’erreur.
+
 ## Déploiement sur le serveur de l’IUT
 
 Le déploiement s’exécute depuis votre ordinateur, pas depuis GitLab. Il faut être connecté au réseau de l’IUT ou au VPN, et disposer de `ssh`, `ssh-copy-id` et `rsync`.
