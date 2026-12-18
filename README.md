@@ -7,7 +7,7 @@ Application web Angular pour créer et gérer des héros et leurs armes. Les don
 - **Dépôt GRICAD (IUT)** : [garnierm — r5-real-05](https://gricad-gitlab.univ-grenoble-alpes.fr/iut2-info-stud/2026-s5/r5-real-05/a1/garnierm)
 - **Dépôt GitHub** : [maceooooo/garnierm-ToH2026](https://github.com/maceooooo/garnierm-ToH2026)
 - **Application déployée sur le serveur de l’IUT** : [http://iut2-dg-www-etu.u-ga.fr/~garnierm/r5real05/](http://iut2-dg-www-etu.u-ga.fr/~garnierm/r5real05/) — l’accès doit être vérifié depuis le réseau de l’IUT ou le VPN.
-- **Vidéo de présentation avec voix off** : à ajouter ici après sa publication.
+- **Vidéo de présentation** : [https://youtu.be/B8B6inxkcCk](https://youtu.be/B8B6inxkcCk)
 
 ## Fonctionnalités
 
